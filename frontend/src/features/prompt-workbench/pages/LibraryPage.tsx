@@ -15,15 +15,10 @@ import { VariableFillDialog } from '@/features/prompt-workbench/components/Varia
 import { extractVariables } from '@/features/prompt-workbench/domain/variables'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
+import { btnGhost, btnPrimary, field, panel } from '@/features/prompt-workbench/ui'
 
-const panel = 'flex min-h-0 flex-col rounded-xl border border-border bg-card'
-const field = 'w-full rounded-md border border-input bg-background px-3 text-sm'
-const btn =
-  'inline-flex h-9 shrink-0 items-center justify-center rounded-md px-3 text-sm transition-colors'
-const btnPrimary = cn(btn, 'bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50')
-const btnGhost = cn(btn, 'border border-input hover:bg-accent')
 const btnIcon =
-  'inline-flex h-8 items-center gap-1 rounded-md border border-input px-2.5 text-xs hover:bg-accent'
+  'apple-press inline-flex h-8 items-center gap-1 rounded-full bg-black/[0.05] px-3 text-xs hover:bg-black/[0.08] dark:bg-white/10 dark:hover:bg-white/16'
 
 export function LibraryPage() {
   const toast = useToastContext()
@@ -81,8 +76,8 @@ export function LibraryPage() {
     >
       <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-tight">我的 Prompt</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em]">我的 Prompt</h2>
+          <p className="mt-1 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">
             保存、搜索并用 {'{{变量}}'} 复用
           </p>
         </div>

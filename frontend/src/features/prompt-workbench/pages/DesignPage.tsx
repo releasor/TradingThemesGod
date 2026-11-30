@@ -13,13 +13,7 @@ import { createPromptItem } from '@/features/prompt-workbench/api/library'
 import { PromptMarkdownPreview } from '@/features/prompt-workbench/components/PromptMarkdownPreview'
 import { usePromptModelSelection } from '@/features/prompt-workbench/stores/modelSelection'
 import { cn } from '@/lib/utils'
-
-const panel = 'flex min-h-0 flex-col rounded-xl border border-border bg-card'
-const field = 'w-full rounded-md border border-input bg-background px-3 text-sm'
-const btn =
-  'inline-flex h-9 shrink-0 items-center justify-center rounded-md px-3 text-sm transition-colors'
-const btnPrimary = cn(btn, 'bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50')
-const btnGhost = cn(btn, 'border border-input hover:bg-accent disabled:opacity-50')
+import { btnGhost, btnPrimary, field, panel } from '@/features/prompt-workbench/ui'
 
 export function DesignPage() {
   const toast = useToastContext()
@@ -146,8 +140,8 @@ export function DesignPage() {
       data-testid="prompt-design-page"
     >
       <div className="shrink-0">
-        <h2 className="text-lg font-semibold tracking-tight">设计 Prompt</h2>
-        <p className="text-sm text-muted-foreground">根据目标写出可复用 Prompt（流式生成）</p>
+        <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em]">设计 Prompt</h2>
+        <p className="mt-1 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">根据目标写出可复用 Prompt（流式生成）</p>
       </div>
 
       <div className="grid min-h-0 gap-3 lg:grid-cols-2 lg:overflow-hidden">

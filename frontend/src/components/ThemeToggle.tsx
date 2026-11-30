@@ -81,16 +81,16 @@ export const ThemeToggle = memo(function ThemeToggle({ className }: ThemeToggleP
   const { theme, setTheme } = useTheme()
 
   return (
-    <div className={cn('flex items-center rounded-xl border border-border p-1', className)}>
+    <div className={cn('flex items-center rounded-full bg-black/[0.06] p-0.5 dark:bg-white/10', className)}>
       {THEMES.map(({ value, icon: Icon, label }) => (
         <button
           key={value}
           onClick={() => setTheme(value)}
           className={cn(
-            'rounded-xl p-1.5 transition-colors',
+            'apple-press rounded-full p-1.5 transition-all duration-200',
             theme === value
-              ? 'bg-primary text-primary-foreground'
-              : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+              ? 'bg-white text-black shadow-sm dark:bg-[#636366] dark:text-white'
+              : 'text-[#6e6e73] hover:text-foreground'
           )}
           title={label}
         >

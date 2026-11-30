@@ -46,7 +46,7 @@ export function SettingsSubnav({ className = '' }: { className?: string }) {
     >
       <nav
         aria-label="设置分区"
-        className="grid h-9 w-fit max-w-full grid-flow-col auto-cols-fr items-stretch gap-0.5 rounded-xl border border-border bg-muted/40 p-0.5"
+        className="grid h-9 w-fit max-w-full grid-flow-col auto-cols-fr items-stretch gap-0.5 rounded-full bg-black/[0.06] p-0.5 dark:bg-white/10"
         data-testid="settings-subnav"
       >
         {links.map((link) => (
@@ -57,10 +57,10 @@ export function SettingsSubnav({ className = '' }: { className?: string }) {
             className={({ isActive }) =>
               cn(
                 // 固定行高；激活态只用底色，不加 ring/shadow，避免看起来比旁边高
-                'inline-flex h-full items-center justify-center whitespace-nowrap rounded-lg px-3 text-sm font-medium leading-none transition-colors',
+                'apple-press inline-flex h-full items-center justify-center whitespace-nowrap rounded-full px-3 text-[13px] leading-none transition-all duration-200',
                 isActive
-                  ? 'bg-background text-foreground'
-                  : 'font-normal text-muted-foreground hover:bg-background/50 hover:text-foreground'
+                  ? 'bg-white font-medium text-foreground shadow-sm dark:bg-[#636366]'
+                  : 'font-normal text-[#6e6e73] hover:text-foreground'
               )
             }
           >

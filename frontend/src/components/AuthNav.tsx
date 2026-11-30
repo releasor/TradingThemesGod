@@ -22,14 +22,14 @@ export function AuthNav({
       <div className={cn('flex items-center gap-1.5', className)} data-testid="auth-nav">
         <Link
           to="/login"
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border/70 bg-background/70 px-2.5 text-xs font-medium backdrop-blur-sm hover:bg-accent sm:text-sm"
+          className="apple-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-[#0066cc] hover:underline dark:text-[#2997ff]"
         >
           <LogIn className="h-3.5 w-3.5" />
           登录
         </Link>
         <Link
           to="/register"
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border/50 bg-primary px-2.5 text-xs font-medium text-primary-foreground hover:opacity-90 sm:text-sm"
+          className="apple-press inline-flex h-8 items-center gap-1.5 rounded-full bg-[#0071e3] px-3 text-[12px] font-medium text-white hover:bg-[#0077ed]"
         >
           注册
         </Link>
@@ -41,7 +41,7 @@ export function AuthNav({
     <div className={cn('flex items-center gap-1.5', className)} data-testid="auth-nav">
       <Link
         to={accountTo}
-        className="inline-flex h-9 max-w-[9rem] items-center gap-1.5 truncate rounded-xl border border-border/70 bg-background/70 px-2.5 text-xs text-muted-foreground backdrop-blur-sm hover:bg-accent sm:text-sm"
+        className="apple-press inline-flex h-8 max-w-[9rem] items-center gap-1.5 truncate rounded-full px-3 text-[12px] text-foreground hover:bg-black/[0.05] dark:hover:bg-white/10"
         title={user?.username ? `${user.username} · 账号设置` : '账号设置'}
         aria-label="打开账号设置"
       >
@@ -54,7 +54,7 @@ export function AuthNav({
           clearAuth()
           navigate('/login')
         }}
-        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border/70 bg-background/70 px-2.5 text-xs font-medium backdrop-blur-sm hover:bg-accent sm:text-sm"
+        className="apple-press inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium text-[#6e6e73] hover:text-foreground"
         aria-label="退出登录"
       >
         <LogOut className="h-3.5 w-3.5" />

@@ -30,16 +30,7 @@ import { lineDiff } from '@/features/prompt-workbench/domain/lineDiff'
 import { usePromptModelSelection } from '@/features/prompt-workbench/stores/modelSelection'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-
-const panel = 'flex min-h-0 flex-col rounded-xl border border-border bg-card'
-const field = 'w-full rounded-md border border-input bg-background px-3 text-sm'
-const btn =
-  'inline-flex h-9 shrink-0 items-center justify-center rounded-md px-3 text-sm transition-colors'
-const btnPrimary = cn(
-  btn,
-  'bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50'
-)
-const btnGhost = cn(btn, 'border border-input hover:bg-accent disabled:opacity-50')
+import { btnGhost, btnPrimary, field, panel } from '@/features/prompt-workbench/ui'
 
 type LastAction =
   | { kind: 'optimize' }
@@ -455,8 +446,8 @@ export function OptimizePage() {
     >
       <div className="flex shrink-0 flex-wrap items-end justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-lg font-semibold tracking-tight">优化 Prompt</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em]">优化 Prompt</h2>
+          <p className="mt-1 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">
             默认用 Smart 把原意说清楚；需要特定结构时再选命名框架
           </p>
         </div>
@@ -521,10 +512,10 @@ export function OptimizePage() {
               <button
                 type="button"
                 className={cn(
-                  'rounded-md border px-2.5 py-1 text-xs',
+                  'apple-press rounded-full px-3 py-1 text-[13px] transition-colors duration-200',
                   mode === 'smart'
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground'
+                    ? 'bg-[#0071e3] text-white'
+                    : 'bg-black/[0.05] text-[#1d1d1f] hover:bg-black/[0.08] dark:bg-white/10 dark:text-white dark:hover:bg-white/16'
                 )}
                 aria-pressed={mode === 'smart'}
                 onClick={() => setMode('smart')}
@@ -538,10 +529,10 @@ export function OptimizePage() {
                     key={item.id}
                     type="button"
                     className={cn(
-                      'rounded-md border px-2.5 py-1 text-xs',
+                      'apple-press rounded-full px-3 py-1 text-[13px] transition-colors duration-200',
                       selected
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground'
+                        ? 'bg-[#0071e3] text-white'
+                        : 'bg-black/[0.05] text-[#1d1d1f] hover:bg-black/[0.08] dark:bg-white/10 dark:text-white dark:hover:bg-white/16'
                     )}
                     aria-pressed={selected}
                     title={item.hint}

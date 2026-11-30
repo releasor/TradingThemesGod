@@ -18,13 +18,7 @@ import { extractVariables } from '@/features/prompt-workbench/domain/variables'
 import { usePromptModelSelection } from '@/features/prompt-workbench/stores/modelSelection'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-
-const panel = 'flex min-h-0 flex-col rounded-xl border border-border bg-card'
-const field = 'w-full rounded-md border border-input bg-background px-3 text-sm'
-const btn =
-  'inline-flex h-9 shrink-0 items-center justify-center rounded-md px-3 text-sm transition-colors'
-const btnPrimary = cn(btn, 'bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50')
-const btnGhost = cn(btn, 'border border-input hover:bg-accent')
+import { btnGhost, btnPrimary, field, panel } from '@/features/prompt-workbench/ui'
 
 export function ChatPage() {
   const toast = useToastContext()
@@ -96,7 +90,7 @@ export function ChatPage() {
           <h2 className="text-sm font-semibold">会话</h2>
           <button
             type="button"
-            className="inline-flex h-8 items-center gap-1 rounded-md border border-input px-2 text-xs hover:bg-accent"
+            className="apple-press inline-flex h-8 items-center gap-1 rounded-full bg-[#0071e3] px-3 text-xs text-white hover:bg-[#0077ed] dark:bg-[#2997ff]"
             onClick={() => void newSession()}
           >
             <Plus className="h-3.5 w-3.5" /> 新建

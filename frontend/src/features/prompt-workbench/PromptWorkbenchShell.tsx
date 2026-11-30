@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Settings } from 'lucide-react'
 
@@ -19,6 +19,7 @@ const TABS = [
 ] as const
 
 export function PromptWorkbenchShell() {
+  const { pathname } = useLocation()
   const token = useAuthStore((s) => s.token)
   const providerId = usePromptModelSelection((s) => s.providerId)
   const setProviderId = usePromptModelSelection((s) => s.setProviderId)
@@ -50,13 +51,11 @@ export function PromptWorkbenchShell() {
       className="flex h-dvh w-full flex-col overflow-hidden bg-background"
       data-testid="prompt-workbench-shell"
     >
-      <header className="shrink-0 border-b border-border bg-card">
-        <div className="flex h-14 w-full items-center gap-3 px-4 lg:gap-4 lg:px-6">
-          <div className="min-w-0 shrink-0">
-            <h1 className="truncate text-base font-semibold tracking-tight text-foreground">
-              Prompt 工作台
-            </h1>
-          </div>
+      <header className="apple-bar apple-bar-in z-20 shrink-0 border-b border-black/10 dark:border-white/10">
+        <div className="flex h-12 w-full items-center gap-5 px-4 lg:px-8">
+          <Link to="/prompt/optimize" className="shrink-0 text-[17px] font-semibold tracking-[-0.022em] text-foreground">
+            Prompt
+          </Link>
 
           <nav
             className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
@@ -68,10 +67,10 @@ export function PromptWorkbenchShell() {
                 to={tab.to}
                 className={({ isActive }) =>
                   cn(
-                    'shrink-0 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+                    'apple-press shrink-0 rounded-full px-3 py-1 text-[12px] tracking-tight transition-colors duration-200',
                     isActive
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:bg-accent hover:text-foreground'
+                      ? 'bg-black/[0.06] font-semibold text-foreground dark:bg-white/10'
+                      : 'text-[#6e6e73] hover:text-foreground dark:text-[#a1a1a6]'
                   )
                 }
               >
@@ -83,7 +82,7 @@ export function PromptWorkbenchShell() {
           <div className="flex shrink-0 items-center gap-2">
             <select
               aria-label="选择模型"
-              className="h-9 max-w-[10rem] rounded-md border border-input bg-background px-2 text-sm sm:max-w-[14rem]"
+              className="h-8 max-w-[9rem] rounded-full border border-black/10 bg-white/70 px-3 text-[12px] outline-none transition focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15 sm:max-w-[14rem] dark:border-white/15 dark:bg-white/10"
               value={providerId ?? ''}
               onChange={(e) =>
                 setProviderId(e.target.value ? Number(e.target.value) : null)
@@ -102,9 +101,9 @@ export function PromptWorkbenchShell() {
             <Link
               to="/settings/models?from=prompt"
               aria-label="模型设置"
-              className="inline-flex h-9 items-center gap-1 rounded-md border border-input px-2.5 text-sm hover:bg-accent"
+              className="apple-press inline-flex h-8 items-center gap-1 rounded-full px-3 text-[12px] text-[#0066cc] hover:underline dark:text-[#2997ff]"
             >
-              <Settings className="h-4 w-4" aria-hidden />
+              <Settings className="h-3.5 w-3.5" aria-hidden />
               <span className="hidden sm:inline">模型设置</span>
             </Link>
             <ThemeToggle />
@@ -113,7 +112,7 @@ export function PromptWorkbenchShell() {
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-hidden p-3 sm:p-4 lg:p-5">
+      <main key={pathname} className="apple-rise min-h-0 flex-1 overflow-hidden px-3 pb-2 pt-3 sm:px-5 lg:px-8">
         <Outlet />
       </main>
       <IcpBeian />
