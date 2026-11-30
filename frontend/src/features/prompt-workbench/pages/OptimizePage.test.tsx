@@ -70,11 +70,11 @@ describe('OptimizePage UX', () => {
     const user = userEvent.setup()
     renderPage()
 
-    expect(screen.getByRole('button', { name: '研报摘要助手' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '发布邮件' })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: '研报摘要助手' }))
+    await user.click(screen.getByRole('button', { name: '发布邮件' }))
     expect(screen.getByLabelText('原始 Prompt')).toHaveValue(
-      '你是一名卖方分析师助理。请用中文总结用户给出的研报要点，输出：核心结论、关键数据、风险点。语气客观，不超过 300 字。'
+      '为即将上线的协作工具写一封产品发布邮件。说明它解决什么问题、适合谁用，并给出明确的行动号召。语气清楚，不超过 250 字。'
     )
 
     expect(screen.getByRole('button', { name: '复制' })).toBeDisabled()
@@ -87,8 +87,9 @@ describe('OptimizePage UX', () => {
     renderPage()
 
     expect(screen.getAllByRole('button', { name: '更短' }).length).toBeGreaterThanOrEqual(1)
-    await user.click(screen.getByRole('button', { name: '命名框架' }))
+    await user.click(screen.getByRole('button', { name: 'CRISPE' }))
     expect(screen.getByText(/Capacity\/Role|明确角色/)).toBeInTheDocument()
+    expect(screen.queryByTestId('extra-goal-field')).not.toBeInTheDocument()
   })
 
   it('shows result loading animation while waiting for first stream token', async () => {
@@ -105,12 +106,12 @@ describe('OptimizePage UX', () => {
     })
 
     renderPage()
-    await user.click(screen.getByRole('button', { name: '研报摘要助手' }))
+    await user.click(screen.getByRole('button', { name: '发布邮件' }))
     await user.click(screen.getByRole('button', { name: '运行优化' }))
 
     const loading = await screen.findByTestId('optimize-result-loading')
     expect(loading).toBeInTheDocument()
-    expect(loading).toHaveTextContent(/等待模型输出|正在连接|思考中|生成中/)
+    expect(loading).toHaveTextContent(/等待模型|已连接后端|正在连接|思考中|生成中/)
 
     release({ result: '优化完成的 Prompt', run_id: 9 })
     await waitFor(() => {
@@ -119,13 +120,13 @@ describe('OptimizePage UX', () => {
     expect(screen.getByLabelText('优化结果')).toHaveValue('优化完成的 Prompt')
   })
 
-  it('keeps extra goal chips in framework mode', async () => {
+  it('hides extra goal chips when a named framework is selected', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(screen.getByRole('button', { name: '命名框架' }))
-    const field = screen.getByTestId('extra-goal-field')
-    expect(field).toBeInTheDocument()
-    expect(field.querySelector('button')?.textContent).toContain('更短')
+    await user.click(screen.getByRole('button', { name: 'CO-STAR' }))
+    expect(screen.queryByTestId('extra-goal-field')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Smart' }))
+    expect(screen.getByTestId('extra-goal-field')).toBeInTheDocument()
   })
 
   it('toggles markdown preview for optimize result', async () => {
@@ -138,7 +139,7 @@ describe('OptimizePage UX', () => {
     })
 
     renderPage()
-    await user.click(screen.getByRole('button', { name: '研报摘要助手' }))
+    await user.click(screen.getByRole('button', { name: '发布邮件' }))
     await user.click(screen.getByRole('button', { name: '运行优化' }))
 
     await waitFor(() => {

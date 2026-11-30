@@ -457,7 +457,7 @@ export function OptimizePage() {
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-tight">优化 Prompt</h2>
           <p className="text-sm text-muted-foreground">
-            Smart 或命名框架，流式生成结果并支持迭代
+            默认用 Smart 把原意说清楚；需要特定结构时再选命名框架
           </p>
         </div>
         {!token ? (
@@ -515,88 +515,84 @@ export function OptimizePage() {
             </div>
           ) : null}
 
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <button
-              type="button"
-              className={cn(
-                btn,
-                mode === 'smart'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'border border-input hover:bg-accent'
-              )}
-              aria-pressed={mode === 'smart'}
-              onClick={() => setMode('smart')}
-            >
-              Smart
-            </button>
-            <button
-              type="button"
-              className={cn(
-                btn,
-                mode === 'framework'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'border border-input hover:bg-accent'
-              )}
-              aria-pressed={mode === 'framework'}
-              onClick={() => setMode('framework')}
-            >
-              命名框架
-            </button>
+          <div className="shrink-0 space-y-2">
+            <p className="text-xs text-muted-foreground">优化方式</p>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="优化方式">
+              <button
+                type="button"
+                className={cn(
+                  'rounded-md border px-2.5 py-1 text-xs',
+                  mode === 'smart'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground'
+                )}
+                aria-pressed={mode === 'smart'}
+                onClick={() => setMode('smart')}
+              >
+                Smart
+              </button>
+              {OPTIMIZE_FRAMEWORKS.map((item) => {
+                const selected = mode === 'framework' && framework === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={cn(
+                      'rounded-md border px-2.5 py-1 text-xs',
+                      selected
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border text-muted-foreground hover:bg-accent hover:text-foreground'
+                    )}
+                    aria-pressed={selected}
+                    title={item.hint}
+                    onClick={() => {
+                      setMode('framework')
+                      setFramework(item.id)
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              {mode === 'smart'
+                ? 'Smart 保留原意，让表达更清楚、完整、好执行。需要特定变化时再加一句补充目标。'
+                : frameworkMeta?.description}
+            </p>
           </div>
 
-          {mode === 'framework' ? (
-            <div className="shrink-0 space-y-2">
+          {mode === 'smart' ? (
+            <div className="shrink-0 space-y-2" data-testid="extra-goal-field">
               <label className="block text-sm">
-                <span className="mb-1.5 block text-muted-foreground">框架</span>
-                <select
+                <span className="mb-1.5 block text-muted-foreground">补充目标（可选）</span>
+                <input
                   className={cn(field, 'h-9')}
-                  value={framework}
-                  onChange={(e) => setFramework(e.target.value as FrameworkId)}
-                >
-                  {OPTIMIZE_FRAMEWORKS.map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.label} — {f.hint}
-                    </option>
-                  ))}
-                </select>
+                  value={extraGoal}
+                  onChange={(e) => setExtraGoal(e.target.value)}
+                  placeholder="例如：更短、更正式"
+                />
               </label>
-              {frameworkMeta ? (
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  {frameworkMeta.description}
-                </p>
-              ) : null}
+              <div className="flex flex-wrap gap-1.5">
+                {EXTRA_GOAL_CHIPS.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+                    onClick={() => appendChip(chip.value)}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
             </div>
           ) : null}
-
-          <div className="shrink-0 space-y-2" data-testid="extra-goal-field">
-            <label className="block text-sm">
-              <span className="mb-1.5 block text-muted-foreground">补充目标（可选）</span>
-              <input
-                className={cn(field, 'h-9')}
-                value={extraGoal}
-                onChange={(e) => setExtraGoal(e.target.value)}
-                placeholder="例如：更短、更正式"
-              />
-            </label>
-            <div className="flex flex-wrap gap-1.5">
-              {EXTRA_GOAL_CHIPS.map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-                  onClick={() => appendChip(chip.value)}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-          </div>
 
           <div className="flex shrink-0 gap-2">
             <button
               type="button"
               className={cn(btnPrimary, 'flex-1')}
-              disabled={loading || !hasModel}
+              disabled={loading}
               onClick={() => void runOptimize()}
             >
               {streaming && lastAction?.kind === 'optimize' ? (
@@ -844,7 +840,7 @@ export function OptimizePage() {
             <button
               type="button"
               className={btnPrimary}
-              disabled={loading || !instruction.trim() || !result.trim() || !hasModel}
+              disabled={loading || !instruction.trim() || !result.trim()}
               onClick={() => void runIterate()}
             >
               {streaming && lastAction?.kind === 'iterate' ? '迭代中…' : '迭代'}
@@ -925,13 +921,13 @@ export function OptimizePage() {
           ) : null}
 
           {result.trim() && source.trim() ? (
-            <div
+            <details
               className="min-h-0 shrink-0 space-y-2 border-t border-border pt-3"
               data-testid="dual-test-panel"
             >
-              <p className="text-xs font-medium text-muted-foreground">
-                双测：同一用户消息对比优化前 / 后
-              </p>
+              <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
+                高级：用同一条消息测试优化前 / 后
+              </summary>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
                   className={cn(field, 'h-9 min-w-0 flex-1')}
@@ -944,7 +940,7 @@ export function OptimizePage() {
                 <button
                   type="button"
                   className={btnGhost}
-                  disabled={testLoading || streaming || !testMessage.trim() || !hasModel}
+                  disabled={testLoading || streaming || !testMessage.trim()}
                   onClick={() => void runDualTest()}
                 >
                   {testLoading ? '双测中…' : '运行双测'}
@@ -966,7 +962,7 @@ export function OptimizePage() {
                   </div>
                 </div>
               ) : null}
-            </div>
+            </details>
           ) : null}
 
         </section>
