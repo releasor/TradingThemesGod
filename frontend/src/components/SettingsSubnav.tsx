@@ -58,19 +58,27 @@ export function SettingsSubnav({ className = '' }: { className?: string }) {
             onClick={(event) => {
               if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
               event.preventDefault()
-              withViewTransition(() => navigate(link.to), 'fade')
+              withViewTransition(() => navigate(link.to), 'tab')
             }}
             className={({ isActive }) =>
               cn(
-                // 固定行高；激活态只用底色，不加 ring/shadow，避免看起来比旁边高
-                'apple-press inline-flex h-full items-center justify-center whitespace-nowrap rounded-full px-3 text-[13px] leading-none transition-all duration-200',
-                isActive
-                  ? 'bg-white font-medium text-foreground shadow-sm dark:bg-[#636366]'
-                  : 'font-normal text-[#6e6e73] hover:text-foreground'
+                'relative inline-flex h-full items-center justify-center whitespace-nowrap rounded-full px-3 text-[13px] leading-none',
+                isActive ? 'font-medium text-foreground' : 'font-normal text-[#6e6e73] hover:text-foreground'
               )
             }
           >
-            {link.label}
+            {({ isActive }) => (
+              <>
+                {isActive ? (
+                  <span
+                    aria-hidden
+                    className="absolute inset-0 rounded-full bg-white shadow-sm dark:bg-[#636366]"
+                    style={{ viewTransitionName: 'settings-tab' }}
+                  />
+                ) : null}
+                <span className="relative z-10">{link.label}</span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>

@@ -1,41 +1,36 @@
-import { Keyboard } from 'lucide-react'
 import { SettingsSubnav } from '@/components/SettingsSubnav'
-import { GlowCard } from '@/components/GlowCard'
 import { KEYBOARD_SHORTCUTS } from '@/components/keyboardShortcuts'
 
 /** 快捷键设置页 */
 export function ShortcutsSettings() {
   return (
-    <div className="min-h-screen bg-[#f2f2f7] text-[#1d1d1f] dark:bg-black dark:text-[#f5f5f7]">
-      <main className="mx-auto w-full max-w-none space-y-5 px-3 py-6 sm:px-4 lg:px-5 xl:px-6">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Keyboard className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold tracking-tight">快捷键</h1>
-              <p className="text-sm text-muted-foreground">全站可用的键盘操作一览</p>
-            </div>
+    <div className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f] dark:bg-black dark:text-[#f5f5f7]">
+      <main className="mx-auto w-full max-w-[1080px] space-y-8 px-4 py-10 sm:px-6">
+        <header className="space-y-4">
+          <div>
+            <h1 className="text-[34px] font-semibold leading-none tracking-[-0.03em]">快捷键</h1>
+            <p className="mt-2 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">全站可用的键盘操作一览</p>
           </div>
           <SettingsSubnav />
-        </div>
+        </header>
 
-        <GlowCard>
-          <div className="space-y-3 p-5">
-            {KEYBOARD_SHORTCUTS.map((shortcut) => (
-              <div
-                key={shortcut.key}
-                className="flex items-center justify-between gap-4 border-b border-border/60 py-2 last:border-0"
-              >
-                <span className="text-sm text-muted-foreground">{shortcut.description}</span>
-                <kbd className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-lg border border-border bg-muted px-2 text-xs font-medium">
-                  {shortcut.key}
-                </kbd>
-              </div>
-            ))}
-          </div>
-        </GlowCard>
+        <div className="max-w-[720px] overflow-hidden rounded-[18px] bg-white dark:bg-[#1c1c1e]">
+          {KEYBOARD_SHORTCUTS.map((shortcut, index) => (
+            <div
+              key={shortcut.key}
+              className={
+                index > 0
+                  ? 'flex items-center justify-between gap-4 border-t border-black/[0.06] px-4 py-3 dark:border-white/10'
+                  : 'flex items-center justify-between gap-4 px-4 py-3'
+              }
+            >
+              <span className="text-[15px]">{shortcut.description}</span>
+              <kbd className="inline-flex h-7 min-w-[28px] items-center justify-center rounded-md bg-[#f2f2f7] px-2 text-[13px] font-medium dark:bg-white/10">
+                {shortcut.key}
+              </kbd>
+            </div>
+          ))}
+        </div>
       </main>
     </div>
   )

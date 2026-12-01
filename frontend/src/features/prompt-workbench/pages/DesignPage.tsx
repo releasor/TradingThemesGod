@@ -13,7 +13,7 @@ import { createPromptItem } from '@/features/prompt-workbench/api/library'
 import { PromptMarkdownPreview } from '@/features/prompt-workbench/components/PromptMarkdownPreview'
 import { usePromptModelSelection } from '@/features/prompt-workbench/stores/modelSelection'
 import { cn } from '@/lib/utils'
-import { btnGhost, btnPrimary, field } from '@/features/prompt-workbench/ui'
+import { btnGhost, btnPrimary, field, segment, segmentItem } from '@/features/prompt-workbench/ui'
 
 export function DesignPage() {
   const toast = useToastContext()
@@ -202,25 +202,19 @@ export function DesignPage() {
                 </span>
               ) : null}
             </h3>
-            <div className="flex gap-1 rounded-md border border-border p-0.5">
+            <div className={segment} role="group" aria-label="结果视图">
               <button
                 type="button"
-                className={cn(
-                  'rounded px-2 py-1 text-xs',
-                  viewMode === 'edit' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
-                )}
+                className={segmentItem(viewMode === 'edit')}
+                aria-pressed={viewMode === 'edit'}
                 onClick={() => setViewMode('edit')}
               >
                 编辑
               </button>
               <button
                 type="button"
-                className={cn(
-                  'rounded px-2 py-1 text-xs',
-                  viewMode === 'preview'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground'
-                )}
+                className={segmentItem(viewMode === 'preview')}
+                aria-pressed={viewMode === 'preview'}
                 onClick={() => setViewMode('preview')}
               >
                 预览

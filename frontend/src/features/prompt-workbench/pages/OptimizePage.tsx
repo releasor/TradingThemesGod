@@ -30,7 +30,7 @@ import { lineDiff } from '@/features/prompt-workbench/domain/lineDiff'
 import { usePromptModelSelection } from '@/features/prompt-workbench/stores/modelSelection'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-import { btnGhost, btnPrimary, field } from '@/features/prompt-workbench/ui'
+import { btnGhost, btnPrimary, field, segment, segmentItem } from '@/features/prompt-workbench/ui'
 
 type LastAction =
   | { kind: 'optimize' }
@@ -632,15 +632,11 @@ export function OptimizePage() {
               </span>
             </div>
                         <div className="flex flex-wrap items-center gap-2">
-              <div className="flex gap-1 rounded-md border border-border p-0.5">
+              <div className={segment} role="group" aria-label="结果视图">
                 <button
                   type="button"
-                  className={cn(
-                    'rounded px-2 py-1 text-xs',
-                    viewMode === 'edit'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground'
-                  )}
+                  className={segmentItem(viewMode === 'edit')}
+                  aria-pressed={viewMode === 'edit'}
                   onClick={() => setViewMode('edit')}
                   data-testid="optimize-view-edit"
                 >
@@ -648,12 +644,8 @@ export function OptimizePage() {
                 </button>
                 <button
                   type="button"
-                  className={cn(
-                    'rounded px-2 py-1 text-xs',
-                    viewMode === 'preview'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground'
-                  )}
+                  className={segmentItem(viewMode === 'preview')}
+                  aria-pressed={viewMode === 'preview'}
                   onClick={() => setViewMode('preview')}
                   data-testid="optimize-view-preview"
                 >

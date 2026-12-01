@@ -26,10 +26,10 @@ interface ToastContainerProps {
 
 /** 类型对应的图标和颜色 */
 const TOAST_CONFIG: Record<ToastType, { icon: typeof CheckCircle; className: string }> = {
-  success: { icon: CheckCircle, className: 'border-green-500/30 bg-green-500/10 text-green-600' },
-  error: { icon: AlertCircle, className: 'border-red-500/30 bg-red-500/10 text-red-600' },
-  warning: { icon: AlertTriangle, className: 'border-yellow-500/30 bg-yellow-500/10 text-yellow-600' },
-  info: { icon: Info, className: 'border-blue-500/30 bg-blue-500/10 text-blue-600' },
+  success: { icon: CheckCircle, className: 'text-[#248a3d]' },
+  error: { icon: AlertCircle, className: 'text-destructive' },
+  warning: { icon: AlertTriangle, className: 'text-[#b25000]' },
+  info: { icon: Info, className: 'text-[#0066cc]' },
 }
 
 /** 单个 Toast 通知 */
@@ -45,8 +45,8 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: string) => 
   return (
     <div
       className={cn(
-        'flex items-center gap-3 rounded-xl border px-4 py-3 shadow-lg backdrop-blur-sm',
-        'animate-in slide-in-from-right-full fade-in duration-300',
+        'flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-white/90 px-4 py-3 text-[#1d1d1f] shadow-card backdrop-blur-md dark:border-white/10 dark:bg-[#1c1c1e]/90 dark:text-white',
+        'animate-in fade-in duration-300',
         config.className,
       )}
     >

@@ -9,20 +9,9 @@ import { onApiError } from '@/api/client'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { GlobalKeyboardShortcuts } from '@/components/GlobalKeyboardShortcuts'
-
-const ModelSettings = lazy(() =>
-  import('@/features/settings/ModelSettings').then((m) => ({ default: m.ModelSettings }))
-)
-const ShortcutsSettings = lazy(() =>
-  import('@/features/settings/ShortcutsSettings').then((m) => ({
-    default: m.ShortcutsSettings,
-  }))
-)
-const AccountSettings = lazy(() =>
-  import('@/features/settings/AccountSettings').then((m) => ({
-    default: m.AccountSettings,
-  }))
-)
+import { AccountSettings } from '@/features/settings/AccountSettings'
+import { ModelSettings } from '@/features/settings/ModelSettings'
+import { ShortcutsSettings } from '@/features/settings/ShortcutsSettings'
 const LoginPage = lazy(() =>
   import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 )

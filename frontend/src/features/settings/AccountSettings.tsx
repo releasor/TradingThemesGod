@@ -1,18 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import {
-  KeyRound,
-  Palette,
-  Settings2,
-  Sparkles,
-  UserRound,
-} from 'lucide-react'
 import { changePassword, fetchCurrentUser } from '@/api/auth'
 import { SettingsSubnav } from '@/components/SettingsSubnav'
-import { GlowCard } from '@/components/GlowCard'
 import { useTheme } from '@/components/ThemeToggle'
+import { btnPrimary, field, segment, segmentItem } from '@/lib/appleControls'
 import { useAuthStore } from '@/stores/auth'
-import { cn } from '@/lib/utils'
 
 function apiErrorMessage(error: unknown, fallback: string): string {
   const value = error as {
@@ -104,173 +96,151 @@ export function AccountSettings() {
     }
   }
 
+  const group = 'overflow-hidden rounded-[18px] bg-white dark:bg-[#1c1c1e]'
+  const row = 'flex items-center justify-between gap-3 px-4 py-3 text-[15px]'
+
   return (
-    <div className="min-h-screen bg-[#f2f2f7] text-[#1d1d1f] dark:bg-black dark:text-[#f5f5f7]">
-      <main className="mx-auto w-full max-w-none space-y-5 px-3 py-6 sm:px-4 lg:px-5 xl:px-6">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Settings2 className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold tracking-tight">账号设置</h1>
-              <p className="text-sm text-muted-foreground">登录状态与界面偏好</p>
-            </div>
+    <div className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f] dark:bg-black dark:text-[#f5f5f7]">
+      <main className="mx-auto w-full max-w-[1080px] space-y-8 px-4 py-10 sm:px-6">
+        <header className="space-y-4">
+          <div>
+            <h1 className="text-[34px] font-semibold leading-none tracking-[-0.03em]">账号设置</h1>
+            <p className="mt-2 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">登录状态与界面偏好</p>
           </div>
           <SettingsSubnav />
-        </div>
+        </header>
 
-        <p className="text-xs text-muted-foreground">{accountHint}</p>
+        <div className="max-w-[720px] space-y-8">
+        <p className="text-[13px] text-[#6e6e73] dark:text-[#a1a1a6]">{accountHint}</p>
 
-        <div className="grid gap-4 lg:grid-cols-2">
-          <GlowCard>
-            <div className="space-y-4 p-5">
-              <div className="flex items-center gap-2">
-                <UserRound className="h-4 w-4 text-primary" />
-                <h2 className="text-sm font-semibold">账号信息</h2>
-              </div>
-              {token && user ? (
-                <dl className="space-y-3 text-sm">
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 px-3 py-2.5">
-                    <dt className="text-muted-foreground">用户名</dt>
-                    <dd className="font-medium text-foreground">{user.username}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 px-3 py-2.5">
-                    <dt className="text-muted-foreground">用户 ID</dt>
-                    <dd className="font-medium text-foreground">{user.id}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3 rounded-xl border border-border/70 px-3 py-2.5">
-                    <dt className="text-muted-foreground">注册时间</dt>
-                    <dd className="font-medium text-foreground">
-                      {formatCreatedAt(user.created_at)}
-                    </dd>
-                  </div>
-                </dl>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  尚未登录。请先{' '}
-                  <Link to="/login" className="text-primary hover:underline">
-                    前往登录
-                  </Link>
-                  。
-                </p>
-              )}
-            </div>
-          </GlowCard>
-
-          <GlowCard>
-            <div className="space-y-4 p-5">
-              <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-primary" />
-                <h2 className="text-sm font-semibold">修改密码</h2>
-              </div>
-              {token ? (
-                <form className="space-y-3" onSubmit={handleChangePassword}>
-                  <label className="block space-y-1.5 text-sm">
-                    <span className="text-muted-foreground">当前密码</span>
-                    <input
-                      type="password"
-                      autoComplete="current-password"
-                      required
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="w-full rounded-xl border border-transparent bg-[#f2f2f7] px-3 py-2 text-[15px] text-[#1d1d1f] outline-none focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15 dark:bg-white/[0.06] dark:text-white dark:focus:border-[#2997ff] dark:focus:bg-white/[0.08]"
-                    />
-                  </label>
-                  <label className="block space-y-1.5 text-sm">
-                    <span className="text-muted-foreground">新密码</span>
-                    <input
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      minLength={6}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full rounded-xl border border-transparent bg-[#f2f2f7] px-3 py-2 text-[15px] text-[#1d1d1f] outline-none focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15 dark:bg-white/[0.06] dark:text-white dark:focus:border-[#2997ff] dark:focus:bg-white/[0.08]"
-                    />
-                  </label>
-                  <label className="block space-y-1.5 text-sm">
-                    <span className="text-muted-foreground">确认新密码</span>
-                    <input
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      minLength={6}
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full rounded-xl border border-transparent bg-[#f2f2f7] px-3 py-2 text-[15px] text-[#1d1d1f] outline-none focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15 dark:bg-white/[0.06] dark:text-white dark:focus:border-[#2997ff] dark:focus:bg-white/[0.08]"
-                    />
-                  </label>
-                  {passwordError ? (
-                    <p className="text-sm text-destructive">{passwordError}</p>
-                  ) : null}
-                  {passwordSuccess ? (
-                    <p className="text-sm text-primary">{passwordSuccess}</p>
-                  ) : null}
-                  <button
-                    type="submit"
-                    disabled={passwordLoading}
-                    className="inline-flex h-9 items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
-                  >
-                    {passwordLoading ? '保存中…' : '更新密码'}
-                  </button>
-                </form>
-              ) : (
-                <p className="text-sm text-muted-foreground">登录后可修改密码。</p>
-              )}
-            </div>
-          </GlowCard>
-
-          <GlowCard>
-            <div className="space-y-4 p-5">
-              <div className="flex items-center gap-2">
-                <Palette className="h-4 w-4 text-primary" />
-                <h2 className="text-sm font-semibold">界面主题</h2>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {(
-                  [
-                    { value: 'light', label: '亮色' },
-                    { value: 'dark', label: '暗色' },
-                    { value: 'system', label: '跟随系统' },
-                  ] as const
-                ).map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    onClick={() => setTheme(option.value)}
-                    className={cn(
-                      'rounded-xl border px-3 py-2 text-sm transition-colors',
-                      theme === option.value
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border hover:bg-accent'
-                    )}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </GlowCard>
-
-          <GlowCard>
-            <div className="space-y-4 p-5">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-primary" />
-                <h2 className="text-sm font-semibold">模型与本地数据</h2>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                AI 模型、API Key 与默认配置请到{' '}
-                <Link
-                  to={fromPrompt ? '/settings/models?from=prompt' : '/settings/models'}
-                  className="text-primary hover:underline"
-                >
-                  模型设置
+        <section className="space-y-2" aria-labelledby="account-info-heading">
+          <h2 id="account-info-heading" className="px-4 text-[13px] font-medium text-[#6e6e73] dark:text-[#a1a1a6]">
+            账号信息
+          </h2>
+          <div className={group}>
+            {token && user ? (
+              <dl>
+                <div className={`${row} border-b border-black/[0.06] dark:border-white/10`}>
+                  <dt className="text-[#6e6e73] dark:text-[#a1a1a6]">用户名</dt>
+                  <dd className="font-medium">{user.username}</dd>
+                </div>
+                <div className={`${row} border-b border-black/[0.06] dark:border-white/10`}>
+                  <dt className="text-[#6e6e73] dark:text-[#a1a1a6]">用户 ID</dt>
+                  <dd className="font-medium">{user.id}</dd>
+                </div>
+                <div className={row}>
+                  <dt className="text-[#6e6e73] dark:text-[#a1a1a6]">注册时间</dt>
+                  <dd className="font-medium">{formatCreatedAt(user.created_at)}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="px-4 py-3 text-[15px] text-[#6e6e73]">
+                尚未登录。请先{' '}
+                <Link to="/login" className="text-[#0066cc] dark:text-[#2997ff]">
+                  前往登录
                 </Link>
                 。
               </p>
+            )}
+          </div>
+        </section>
+
+        <section className="space-y-2" aria-labelledby="password-heading">
+          <h2 id="password-heading" className="px-4 text-[13px] font-medium text-[#6e6e73] dark:text-[#a1a1a6]">
+            修改密码
+          </h2>
+          <div className={`${group} p-4`}>
+            {token ? (
+              <form className="space-y-3" onSubmit={handleChangePassword}>
+                <label className="block space-y-1.5 text-[13px]">
+                  <span className="text-[#6e6e73] dark:text-[#a1a1a6]">当前密码</span>
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    className={`${field} py-2`}
+                  />
+                </label>
+                <label className="block space-y-1.5 text-[13px]">
+                  <span className="text-[#6e6e73] dark:text-[#a1a1a6]">新密码</span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={6}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className={`${field} py-2`}
+                  />
+                </label>
+                <label className="block space-y-1.5 text-[13px]">
+                  <span className="text-[#6e6e73] dark:text-[#a1a1a6]">确认新密码</span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    minLength={6}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className={`${field} py-2`}
+                  />
+                </label>
+                {passwordError ? <p className="text-sm text-destructive">{passwordError}</p> : null}
+                {passwordSuccess ? <p className="text-sm text-primary">{passwordSuccess}</p> : null}
+                <button type="submit" disabled={passwordLoading} className={btnPrimary}>
+                  {passwordLoading ? '保存中…' : '更新密码'}
+                </button>
+              </form>
+            ) : (
+              <p className="text-[15px] text-[#6e6e73]">登录后可修改密码。</p>
+            )}
+          </div>
+        </section>
+
+        <section className="space-y-2" aria-labelledby="theme-heading">
+          <h2 id="theme-heading" className="px-4 text-[13px] font-medium text-[#6e6e73] dark:text-[#a1a1a6]">
+            界面主题
+          </h2>
+          <div className={`${group} p-4`}>
+            <div className={segment} role="group" aria-label="界面主题">
+              {(
+                [
+                  { value: 'light', label: '亮色' },
+                  { value: 'dark', label: '暗色' },
+                  { value: 'system', label: '跟随系统' },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={theme === option.value}
+                  onClick={() => setTheme(option.value)}
+                  className={segmentItem(theme === option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
-          </GlowCard>
+          </div>
+        </section>
+
+        <section className="space-y-2" aria-labelledby="models-heading">
+          <h2 id="models-heading" className="px-4 text-[13px] font-medium text-[#6e6e73] dark:text-[#a1a1a6]">
+            模型与本地数据
+          </h2>
+          <p className={`${group} px-4 py-3 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]`}>
+            AI 模型、API Key 与默认配置请到{' '}
+            <Link
+              to={fromPrompt ? '/settings/models?from=prompt' : '/settings/models'}
+              className="text-[#0066cc] dark:text-[#2997ff]"
+            >
+              模型设置
+            </Link>
+            。
+          </p>
+        </section>
         </div>
       </main>
     </div>

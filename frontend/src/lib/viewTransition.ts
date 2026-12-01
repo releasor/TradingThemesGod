@@ -1,6 +1,6 @@
 import { flushSync } from 'react-dom'
 
-export type ViewTransitionDirection = 'fade' | 'forward' | 'back'
+export type ViewTransitionDirection = 'fade' | 'forward' | 'back' | 'tab'
 
 /** Run a route update inside the View Transitions API when the browser supports it. */
 export function withViewTransition(update: () => void, direction: ViewTransitionDirection = 'fade') {

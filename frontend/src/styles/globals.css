@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Follow the theme toggle class. The OS preference only applies when the choice is “system”. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-background: hsl(var(--background));
   --color-foreground: hsl(var(--foreground));
@@ -116,6 +119,16 @@
 
   html {
     font-size: 16px;
+    scroll-behavior: smooth;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  :focus:not(:focus-visible) {
+    outline: none;
   }
 
   body {
@@ -271,70 +284,119 @@
   transform: scale(0.97);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .apple-rise > *,
-  .apple-bar-in,
-  .apple-press {
-    animation: none;
-    transition: none;
+/* Selection slides; the page content only fades up. Nav chrome stays put. */
+.apple-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  transition:
+    transform 0.5s cubic-bezier(0.25, 0.1, 0.25, 1),
+    width 0.5s cubic-bezier(0.25, 0.1, 0.25, 1),
+    height 0.5s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.dark .apple-tab-indicator {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: none;
+}
+
+@keyframes apple-tab-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
-/* iOS push: opaque slide with a short settle. Blend stays normal so light mode does not flash. */
+.apple-tab-in {
+  animation: apple-tab-in 0.5s cubic-bezier(0.25, 0.1, 0.25, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .apple-rise > *,
+  .apple-bar-in,
+  .apple-press,
+  .apple-tab-in,
+  .apple-tab-indicator,
+  .animate-shimmer,
+  .animate-wave {
+    animation: none;
+    transition: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* Page changes fade. Incoming page rises slightly. No scale and no full-screen slide. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   mix-blend-mode: normal;
-  animation-duration: 0.52s;
-  animation-timing-function: linear;
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
   animation-fill-mode: both;
 }
 
-html[data-vt='fade']::view-transition-old(root) {
-  z-index: 1;
-  animation-name: vt-pop-out;
-  animation-duration: 0.4s;
+html[data-vt='fade']::view-transition-old(root),
+html[data-vt='forward']::view-transition-old(root),
+html[data-vt='back']::view-transition-old(root),
+html[data-vt='tab']::view-transition-old(root) {
+  animation-name: vt-page-out;
+  animation-duration: 0.32s;
 }
-html[data-vt='fade']::view-transition-new(root) {
-  z-index: 2;
-  animation-name: vt-pop-in;
-  animation-duration: 0.48s;
-}
-html[data-vt='forward']::view-transition-old(root) {
-  animation-name: vt-recede;
-}
-html[data-vt='forward']::view-transition-new(root) {
-  animation-name: vt-sheet-in;
-}
-html[data-vt='back']::view-transition-old(root) {
-  animation-name: vt-sheet-out;
-}
+html[data-vt='fade']::view-transition-new(root),
+html[data-vt='forward']::view-transition-new(root),
 html[data-vt='back']::view-transition-new(root) {
-  animation-name: vt-advance;
+  animation-name: vt-page-in;
+  animation-duration: 0.5s;
 }
-
-@keyframes vt-pop-in {
-  0% { opacity: 0; transform: scale(0.94) translate3d(0, 14px, 0); }
-  62% { opacity: 1; transform: scale(1.018) translate3d(0, -1px, 0); }
-  100% { opacity: 1; transform: none; }
+html[data-vt='tab']::view-transition-new(root) {
+  animation-name: vt-tab-in;
+  animation-duration: 0.45s;
 }
-@keyframes vt-pop-out {
-  0%, 45% { opacity: 1; transform: none; }
-  100% { opacity: 0; transform: scale(0.96) translate3d(0, -8px, 0); }
+::view-transition-group(settings-nav) {
+  animation: none;
 }
-@keyframes vt-sheet-in {
-  0% { transform: translate3d(100%, 0, 0); }
-  72% { transform: translate3d(-1.6%, 0, 0); }
-  100% { transform: none; }
+::view-transition-old(settings-nav),
+::view-transition-new(settings-nav) {
+  animation: none;
+  mix-blend-mode: normal;
 }
-@keyframes vt-sheet-out {
-  0% { transform: none; }
-  100% { transform: translate3d(100%, 0, 0); }
+::view-transition-group(settings-tab) {
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
-@keyframes vt-recede {
-  to { transform: translate3d(-10%, 0, 0) scale(0.94); filter: brightness(0.9); }
+::view-transition-old(settings-tab) {
+  animation: none;
+  opacity: 0;
 }
-@keyframes vt-advance {
-  0% { transform: translate3d(-10%, 0, 0) scale(0.94); filter: brightness(0.9); }
-  72% { transform: translate3d(1.2%, 0, 0) scale(1); filter: none; }
-  100% { transform: none; filter: none; }
+::view-transition-new(settings-tab) {
+  animation: none;
+  mix-blend-mode: normal;
+  opacity: 0.45;
+}
+@keyframes vt-page-in {
+  from { opacity: 0; transform: translate3d(0, 12px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes vt-page-out {
+  to { opacity: 0; }
+}
+@keyframes vt-tab-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

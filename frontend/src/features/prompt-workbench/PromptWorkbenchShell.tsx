@@ -1,4 +1,4 @@
-import { useEffect, type MouseEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Settings } from 'lucide-react'
@@ -25,9 +25,46 @@ function isPlainClick(event: MouseEvent) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
 }
 
+function useSlidingTab() {
+  const navRef = useRef<HTMLElement>(null)
+  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+
+  const measure = useCallback(() => {
+    const nav = navRef.current
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (!nav || !active) return
+    const next = {
+      x: active.offsetLeft,
+      y: active.offsetTop,
+      w: active.offsetWidth,
+      h: active.offsetHeight,
+    }
+    setBox((prev) =>
+      prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h
+        ? prev
+        : next
+    )
+  }, [])
+
+  useLayoutEffect(() => {
+    measure()
+  })
+
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(nav)
+    return () => observer.disconnect()
+  }, [measure])
+
+  return { navRef, box }
+}
+
 export function PromptWorkbenchShell() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const { navRef, box } = useSlidingTab()
   const token = useAuthStore((s) => s.token)
   const providerId = usePromptModelSelection((s) => s.providerId)
   const setProviderId = usePromptModelSelection((s) => s.setProviderId)
@@ -63,11 +100,6 @@ export function PromptWorkbenchShell() {
         <Link
           to="/prompt"
           className="px-3 text-[20px] font-semibold tracking-[-0.03em] text-[#1d1d1f] dark:text-white"
-          onClick={(event) => {
-            if (!isPlainClick(event)) return
-            event.preventDefault()
-            withViewTransition(() => navigate('/prompt'), 'fade')
-          }}
         >
           Prompt
         </Link>
@@ -75,26 +107,32 @@ export function PromptWorkbenchShell() {
           工作台
         </p>
         <nav
-          className="flex min-w-0 items-center gap-1 overflow-x-auto md:flex-col md:items-stretch md:gap-0.5 md:overflow-visible"
+          ref={navRef}
+          className="relative flex min-w-0 items-center gap-1 overflow-x-auto md:flex-col md:items-stretch md:gap-0.5 md:overflow-visible"
           aria-label="Prompt 工作台模块"
         >
+          {box ? (
+            <span
+              aria-hidden
+              className="apple-tab-indicator"
+              style={{
+                width: box.w,
+                height: box.h,
+                transform: `translate3d(${box.x}px, ${box.y}px, 0)`,
+              }}
+            />
+          ) : null}
           {TABS.map((tab) => (
             <NavLink
               key={tab.to}
               to={tab.to}
               end={tab.end}
-              onClick={(event) => {
-                if (!isPlainClick(event)) return
-                event.preventDefault()
-                if (pathname === tab.to) return
-                withViewTransition(() => navigate(tab.to), 'fade')
-              }}
               className={({ isActive }) =>
                 cn(
-                  'apple-press shrink-0 rounded-xl px-3 py-1.5 text-left text-[13px] tracking-tight transition-colors duration-200 md:py-2 md:text-[15px]',
+                  'relative z-10 shrink-0 rounded-xl px-3 py-1.5 text-left text-[13px] tracking-tight transition-colors duration-300 md:py-2 md:text-[15px]',
                   isActive
-                    ? 'bg-white font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-white/10 dark:shadow-none'
-                    : 'text-[#6e6e73] hover:bg-black/[0.04] hover:text-foreground dark:text-[#a1a1a6] dark:hover:bg-white/[0.06]'
+                    ? 'font-medium text-[#1d1d1f] dark:text-white'
+                    : 'text-[#6e6e73] hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:text-white'
                 )
               }
             >
@@ -132,7 +170,9 @@ export function PromptWorkbenchShell() {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col p-2 md:p-3 md:pl-0">
         <main className="min-h-0 flex-1 overflow-hidden rounded-[22px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-[#1c1c1e] dark:shadow-none">
-          <Outlet />
+          <div key={pathname} className="apple-tab-in h-full min-h-0 overflow-hidden">
+            <Outlet />
+          </div>
         </main>
         <IcpBeian />
       </div>
