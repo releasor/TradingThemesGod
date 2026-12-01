@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import {
   Bot,
   Check,
@@ -11,7 +11,6 @@ import {
   Plus,
   Save,
   Search,
-  Settings,
   Sparkles,
   Trash2,
   Wifi,
@@ -19,6 +18,7 @@ import {
 } from 'lucide-react'
 import { SettingsSubnav } from '@/components/SettingsSubnav'
 import { GlowCard } from '@/components/GlowCard'
+import { btnDanger, btnGhost, btnPrimary } from '@/lib/appleControls'
 import { cn } from '@/lib/utils'
 import {
   deleteModelProvider,
@@ -60,25 +60,25 @@ const PROTOCOL_META: Record<
   openai_compatible: {
     label: 'OpenAI 兼容',
     hint: '通用兼容端点 / 中转',
-    accent: 'from-emerald-500/20 to-teal-500/10 text-emerald-700 dark:text-emerald-300',
+    accent: 'bg-[#f2f2f7] text-[#1d1d1f] dark:bg-white/10 dark:text-white',
     icon: Zap,
   },
   anthropic: {
     label: 'Anthropic',
     hint: 'Claude 官方或兼容端',
-    accent: 'from-amber-500/20 to-orange-500/10 text-amber-700 dark:text-amber-300',
+    accent: 'bg-[#f2f2f7] text-[#1d1d1f] dark:bg-white/10 dark:text-white',
     icon: Sparkles,
   },
   gemini: {
     label: 'Gemini',
     hint: 'Google AI Studio',
-    accent: 'from-sky-500/20 to-blue-500/10 text-sky-700 dark:text-sky-300',
+    accent: 'bg-[#f2f2f7] text-[#1d1d1f] dark:bg-white/10 dark:text-white',
     icon: Bot,
   },
   ollama: {
     label: 'Ollama',
     hint: '本地推理服务',
-    accent: 'from-violet-500/20 to-purple-500/10 text-violet-700 dark:text-violet-300',
+    accent: 'bg-[#f2f2f7] text-[#1d1d1f] dark:bg-white/10 dark:text-white',
     icon: Cpu,
   },
 }
@@ -90,8 +90,8 @@ const pageMotion = {
 }
 
 const listItemMotion = {
-  initial: { opacity: 0, x: -16 },
-  animate: { opacity: 1, x: 0 },
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
 }
 
 function errorMessage(error: unknown): string {
@@ -277,7 +277,6 @@ export function ModelSettings() {
   const activePreset = getPreset(presetId)
   const protocolMeta = PROTOCOL_META[form.protocol]
   const ProtocolIcon = protocolMeta.icon
-  const isBusy = saveMutation.isPending || testMutation.isPending || modelsMutation.isPending
   const filteredModels =
     availableModels.length > 0 ? filterModels(availableModels, modelFilter) : []
 
@@ -299,21 +298,17 @@ export function ModelSettings() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f2f2f7] text-[#1d1d1f] dark:bg-black dark:text-[#f5f5f7]">
+    <MotionConfig reducedMotion="user">
+    <div className="min-h-screen bg-[#f5f5f7] text-[#1d1d1f] dark:bg-black dark:text-[#f5f5f7]">
 
-      <div className="mx-auto w-full max-w-none space-y-5 px-3 py-6 sm:px-4 lg:px-5 xl:px-6">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <Settings className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold tracking-tight">模型设置</h1>
-              <p className="text-sm text-muted-foreground">配置各模块共用的模型服务</p>
-            </div>
+      <div className="mx-auto w-full max-w-[1080px] space-y-8 px-4 py-10 sm:px-6">
+        <header className="space-y-4">
+          <div>
+            <h1 className="text-[34px] font-semibold leading-none tracking-[-0.03em]">模型设置</h1>
+            <p className="mt-2 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">配置各模块共用的模型服务</p>
           </div>
           <SettingsSubnav />
-        </div>
+        </header>
 
         <motion.div
           {...pageMotion}
@@ -323,15 +318,14 @@ export function ModelSettings() {
         <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
           <GlowCard animated className="overflow-hidden">
             <div className="p-4">
-              <motion.button
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
+              <button
+                type="button"
                 onClick={startNewProvider}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 py-2.5 text-sm font-medium text-primary-foreground shadow-sm transition-shadow hover:shadow-md"
+                className={`${btnPrimary} w-full`}
               >
                 <Plus className="h-4 w-4" />
                 新增配置
-              </motion.button>
+              </button>
 
               <div className="mt-4 space-y-2">
                 {isLoading &&
@@ -369,7 +363,7 @@ export function ModelSettings() {
                           <span className="flex items-center gap-2 text-sm font-medium">
                             <span
                               className={cn(
-                                'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br',
+                                'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg',
                                 protocolMeta.accent
                               )}
                             >
@@ -387,7 +381,7 @@ export function ModelSettings() {
                           <span className="rounded-full border border-dashed border-primary/40 px-2 py-0.5 text-[10px] font-medium text-primary">
                             新建中
                           </span>
-                          <span className="h-2 w-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]" />
+                          <span className="h-2 w-2 rounded-full bg-[#ff9f0a]" />
                         </span>
                       </span>
                     </motion.button>
@@ -425,7 +419,7 @@ export function ModelSettings() {
                             <span className="flex items-center gap-2 text-sm font-medium">
                               <span
                                 className={cn(
-                                  'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br',
+                                  'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg',
                                   meta.accent
                                 )}
                               >
@@ -444,7 +438,7 @@ export function ModelSettings() {
                               </span>
                             )}
                             {provider.enabled ? (
-                              <span className="h-2 w-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+                              <span className="h-2 w-2 rounded-full bg-[#34c759]" />
                             ) : (
                               <span className="h-2 w-2 rounded-full bg-muted-foreground/40" />
                             )}
@@ -462,10 +456,10 @@ export function ModelSettings() {
         <AnimatePresence mode="wait">
           <motion.form
             key={isEditingExisting ? String(editingId) : 'new'}
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.25, 0.1, 0.25, 1] }}
             onSubmit={(event) => {
               event.preventDefault()
               setNotice(null)
@@ -477,16 +471,13 @@ export function ModelSettings() {
               <div className="border-b border-border/60 px-4 py-4 sm:px-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
-                      Provider
-                    </p>
-                    <h2 className="mt-1 text-lg font-semibold">
+                    <h2 className="text-[22px] font-semibold tracking-[-0.022em]">
                       {isEditingExisting ? '编辑模型配置' : '新建模型配置'}
                     </h2>
                   </div>
                   <span
                     className={cn(
-                      'inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium bg-gradient-to-r',
+                      'inline-flex items-center gap-2 rounded-full bg-[#f2f2f7] px-3 py-1 text-[13px] font-medium dark:bg-white/10',
                       protocolMeta.accent
                     )}
                   >
@@ -735,23 +726,6 @@ export function ModelSettings() {
                     />
                     启用
                   </label>
-                  <label
-                    className={cn(
-                      'inline-flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-sm transition-all duration-200',
-                      form.is_default
-                        ? 'border-primary/40 bg-primary/10 text-primary'
-                        : 'border-border bg-background/60 text-muted-foreground'
-                    )}
-                  >
-                    <input
-                      type="checkbox"
-                      className="sr-only"
-                      checked={form.is_default}
-                      onChange={(e) => set('is_default', e.target.checked)}
-                    />
-                    <Sparkles className="h-3.5 w-3.5" />
-                    设为图谱默认模型
-                  </label>
                 </div>
               </div>
             </GlowCard>
@@ -778,12 +752,10 @@ export function ModelSettings() {
             </AnimatePresence>
 
             <div className="flex flex-wrap gap-2 border-t border-border/60 pt-5">
-              <motion.button
-                whileHover={{ scale: isBusy ? 1 : 1.02 }}
-                whileTap={{ scale: isBusy ? 1 : 0.98 }}
+              <button
                 type="submit"
                 disabled={saveMutation.isPending}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground shadow-sm disabled:opacity-50"
+                className={btnPrimary}
               >
                 {saveMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -791,14 +763,12 @@ export function ModelSettings() {
                   <Save className="h-4 w-4" />
                 )}
                 保存配置
-              </motion.button>
-              <motion.button
-                whileHover={{ scale: !editingId || testMutation.isPending ? 1 : 1.02 }}
-                whileTap={{ scale: !editingId || testMutation.isPending ? 1 : 0.98 }}
+              </button>
+              <button
                 type="button"
                 disabled={!editingId || testMutation.isPending}
                 onClick={() => testMutation.mutate()}
-                className="inline-flex items-center gap-2 rounded-xl border border-border bg-background/80 px-4 py-2.5 text-sm transition-colors hover:bg-accent disabled:opacity-50"
+                className={btnGhost}
               >
                 {testMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -806,14 +776,12 @@ export function ModelSettings() {
                   <Wifi className="h-4 w-4" />
                 )}
                 测试连接
-              </motion.button>
-              <motion.button
-                whileHover={{ scale: !editingId || modelsMutation.isPending ? 1 : 1.02 }}
-                whileTap={{ scale: !editingId || modelsMutation.isPending ? 1 : 0.98 }}
+              </button>
+              <button
                 type="button"
                 disabled={!editingId || modelsMutation.isPending}
                 onClick={() => modelsMutation.mutate()}
-                className="rounded-xl border border-border bg-background/80 px-4 py-2.5 text-sm transition-colors hover:bg-accent disabled:opacity-50"
+                className={btnGhost}
               >
                 {modelsMutation.isPending ? (
                   <span className="inline-flex items-center gap-2">
@@ -823,11 +791,9 @@ export function ModelSettings() {
                 ) : (
                   '读取模型列表'
                 )}
-              </motion.button>
+              </button>
               {editingId && (
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                <button
                   type="button"
                   aria-label="删除配置"
                   onClick={async () => {
@@ -836,11 +802,11 @@ export function ModelSettings() {
                     startNewProvider()
                     await queryClient.invalidateQueries({ queryKey: ['model-providers'] })
                   }}
-                  className="ml-auto inline-flex items-center gap-2 rounded-xl border border-destructive/50 bg-destructive/5 px-3 py-2.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
+                  className={`${btnDanger} ml-auto`}
                 >
                   <Trash2 className="h-4 w-4" />
                   删除
-                </motion.button>
+                </button>
               )}
             </div>
           </motion.form>
@@ -848,5 +814,6 @@ export function ModelSettings() {
         </motion.div>
       </div>
     </div>
+    </MotionConfig>
   )
 }
