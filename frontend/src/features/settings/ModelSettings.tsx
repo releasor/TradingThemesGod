@@ -7,6 +7,7 @@ import {
   Copy,
   Cpu,
   KeyRound,
+  FolderInput,
   Loader2,
   Plus,
   Save,
@@ -37,6 +38,11 @@ import {
   requiresFixedTemperature,
   type ProviderPresetId,
 } from '@/features/settings/providerPresets'
+import {
+  loadLocalAgentConfigs,
+  readAgentConfigFiles,
+  verifyImportedProvider,
+} from '@/features/settings/localModels'
 import { filterModels } from '@/features/settings/modelFuzzy'
 
 const emptyForm: ModelProviderInput = {
@@ -92,6 +98,10 @@ const pageMotion = {
 const listItemMotion = {
   initial: { opacity: 0 },
   animate: { opacity: 1 },
+}
+
+function providerKey(baseUrl: string, model: string) {
+  return `${baseUrl.replace(/\/+$/, '')} ${model}`
 }
 
 function errorMessage(error: unknown): string {
@@ -174,6 +184,7 @@ export function ModelSettings() {
   const [notice, setNotice] = useState<{ type: 'success' | 'error' | 'info'; message: string } | null>(
     null
   )
+  const [importing, setImporting] = useState(false)
   const [copiedKey, setCopiedKey] = useState(false)
   const [availableModels, setAvailableModels] = useState<string[]>([])
   const [modelFilter, setModelFilter] = useState('')
@@ -207,8 +218,23 @@ export function ModelSettings() {
   })
 
   const testMutation = useMutation({
-    mutationFn: () => testModelProvider(editingId!),
-    onSuccess: (message) => setNotice({ type: 'success', message: `连接成功：${message}` }),
+    mutationFn: async () => {
+      const id = editingId!
+      const payload = { ...form, custom_headers: textToHeaders(headerText) }
+      try {
+        const message = await testModelProvider(id)
+        const saved = await saveModelProvider({ ...payload, enabled: true }, id)
+        return { enabled: true, message: `连接成功：${message}`, saved }
+      } catch (error) {
+        const saved = await saveModelProvider({ ...payload, enabled: false }, id)
+        return { enabled: false, message: errorMessage(error), saved }
+      }
+    },
+    onSuccess: async (result) => {
+      applyProvider(result.saved)
+      setNotice({ type: result.enabled ? 'success' : 'error', message: result.message })
+      await queryClient.invalidateQueries({ queryKey: ['model-providers'] })
+    },
     onError: (error) => setNotice({ type: 'error', message: errorMessage(error) }),
   })
 
@@ -249,6 +275,59 @@ export function ModelSettings() {
     setAvailableModels([])
     setModelFilter('')
     setNotice(null)
+  }
+
+  async function importLocalModels() {
+    setImporting(true)
+    setNotice(null)
+    try {
+      const found = readAgentConfigFiles(await loadLocalAgentConfigs())
+      if (!found.length) {
+        setNotice({
+          type: 'info',
+          message: '本机的 Claude、Codex、Gemini、Pi、Cline 都没有读到可用配置。',
+        })
+        return
+      }
+      setNotice({ type: 'info', message: '正在测试连通，通过后才会启用' })
+      const foundKeys = new Set(found.map((item) => providerKey(item.baseUrl, item.model)))
+      let assignedDefault = providers.some(
+        (provider) =>
+          provider.enabled &&
+          provider.is_default &&
+          !foundKeys.has(providerKey(provider.base_url, provider.model))
+      )
+      let connected = 0
+      for (const item of found) {
+        const existing = providers.find(
+          (provider) => providerKey(provider.base_url, provider.model) === providerKey(item.baseUrl, item.model)
+        )
+        const keepDefault = Boolean(existing?.is_default) || !assignedDefault
+        const result = await verifyImportedProvider(item, existing?.id, keepDefault, {
+          save: saveModelProvider,
+          test: testModelProvider,
+        })
+        if (result.enabled) {
+          connected += 1
+          if (keepDefault) assignedDefault = true
+          if (editingId === result.id) set('enabled', true)
+        } else if (editingId === result.id) {
+          set('enabled', false)
+        }
+      }
+      await queryClient.invalidateQueries({ queryKey: ['model-providers'] })
+      setNotice({
+        type: connected ? 'success' : 'info',
+        message:
+          connected === found.length
+            ? `已导入 ${connected} 个，全部连通并已启用`
+            : `已导入 ${found.length} 个，${connected} 个连通并已启用，其余未启用`,
+      })
+    } catch (error) {
+      setNotice({ type: 'error', message: errorMessage(error) })
+    } finally {
+      setImporting(false)
+    }
   }
 
   function applyPreset(nextId: ProviderPresetId) {
@@ -325,6 +404,19 @@ export function ModelSettings() {
               >
                 <Plus className="h-4 w-4" />
                 新增配置
+              </button>
+              <button
+                type="button"
+                className={`${btnGhost} mt-2 w-full`}
+                disabled={importing}
+                onClick={() => void importLocalModels()}
+              >
+                {importing ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FolderInput className="h-4 w-4" />
+                )}
+                导入 Agent 配置
               </button>
 
               <div className="mt-4 space-y-2">
