@@ -280,18 +280,22 @@
   }
 }
 
-/* Page changes: fade inside the app, sheet slide when opening settings. */
+/* Page changes stay opaque. A cross-fade to transparent flashes the canvas. */
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 0.42s;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  mix-blend-mode: normal;
+  animation-duration: 0.8s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   animation-fill-mode: both;
 }
 
 html[data-vt='fade']::view-transition-old(root) {
-  animation-name: vt-fade-out;
+  z-index: 1;
+  animation: none;
+  opacity: 1;
 }
 html[data-vt='fade']::view-transition-new(root) {
+  z-index: 2;
   animation-name: vt-fade-in;
 }
 html[data-vt='forward']::view-transition-old(root) {
@@ -307,21 +311,19 @@ html[data-vt='back']::view-transition-new(root) {
   animation-name: vt-advance;
 }
 
-@keyframes vt-fade-out {
-  to { opacity: 0; }
-}
 @keyframes vt-fade-in {
-  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 @keyframes vt-sheet-in {
-  from { transform: translate3d(40px, 0, 0) scale(0.985); }
+  from { transform: translate3d(22%, 0, 0); }
 }
 @keyframes vt-sheet-out {
-  to { opacity: 0.4; transform: translate3d(48px, 0, 0) scale(0.985); }
+  to { transform: translate3d(22%, 0, 0); }
 }
 @keyframes vt-recede {
-  to { opacity: 0.72; transform: scale(0.985); }
+  to { transform: scale(0.97); filter: brightness(0.96); }
 }
 @keyframes vt-advance {
-  from { opacity: 0.72; transform: scale(0.985); }
+  from { transform: scale(0.97); filter: brightness(0.96); }
 }
