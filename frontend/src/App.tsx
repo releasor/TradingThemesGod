@@ -7,7 +7,6 @@ import { DevPerformancePanel } from '@/components/DevPerformancePanel'
 import { ToastContainer, useToast, type Toast, type ToastType } from '@/components/Toast'
 import { onApiError } from '@/api/client'
 import { Skeleton } from '@/components/ui/skeleton'
-import { GlobalSideRaysBackground } from '@/components/GlobalSideRaysBackground'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { GlobalKeyboardShortcuts } from '@/components/GlobalKeyboardShortcuts'
 
@@ -129,7 +128,6 @@ function App() {
         <Router>
           <ScrollToTop />
           <GlobalKeyboardShortcuts />
-          <GlobalSideRaysBackground />
           <div className="relative z-10 min-h-screen">
             <Suspense fallback={<PageSkeleton />}>
               <Routes>
