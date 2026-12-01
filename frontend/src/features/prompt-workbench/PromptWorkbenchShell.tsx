@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, type MouseEvent } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Settings } from 'lucide-react'
 
@@ -9,6 +9,8 @@ import { useAuthStore } from '@/stores/auth'
 import { IcpBeian } from '@/components/IcpBeian'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { cn } from '@/lib/utils'
+import { withViewTransition } from '@/lib/viewTransition'
+import { ModelMenu } from '@/features/prompt-workbench/components/ModelMenu'
 import { usePromptModelSelection } from '@/features/prompt-workbench/stores/modelSelection'
 
 const TABS = [
@@ -18,8 +20,13 @@ const TABS = [
   { to: '/prompt/chat', label: '自由聊天' },
 ] as const
 
+function isPlainClick(event: MouseEvent) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
+}
+
 export function PromptWorkbenchShell() {
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const token = useAuthStore((s) => s.token)
   const providerId = usePromptModelSelection((s) => s.providerId)
   const setProviderId = usePromptModelSelection((s) => s.setProviderId)
@@ -48,74 +55,81 @@ export function PromptWorkbenchShell() {
 
   return (
     <div
-      className="flex h-dvh w-full flex-col overflow-hidden bg-background md:flex-row"
+      className="flex h-dvh w-full flex-col overflow-hidden bg-[#f5f5f7] md:flex-row dark:bg-black"
       data-testid="prompt-workbench-shell"
     >
-      <aside className="apple-bar z-20 flex shrink-0 flex-col border-b border-black/10 md:h-full md:w-[240px] md:border-b-0 md:border-r dark:border-white/10">
-        <div className="flex items-center gap-3 px-4 py-3 md:items-stretch md:px-3">
-          <Link
-            to="/prompt/optimize"
-            className="shrink-0 text-[17px] font-semibold tracking-[-0.022em] text-foreground md:px-2"
-          >
-            Prompt
-          </Link>
-          <nav
-            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto md:flex-col md:items-stretch md:overflow-visible"
-            aria-label="Prompt 工作台模块"
-          >
-            {TABS.map((tab) => (
-              <NavLink
-                key={tab.to}
-                to={tab.to}
-                className={({ isActive }) =>
-                  cn(
-                    'apple-press shrink-0 rounded-lg px-3 py-1.5 text-[13px] tracking-tight transition-colors duration-200 md:py-2 md:text-[15px]',
-                    isActive
-                      ? 'bg-black/[0.06] font-medium text-foreground dark:bg-white/10'
-                      : 'text-[#6e6e73] hover:bg-black/[0.04] hover:text-foreground dark:text-[#a1a1a6] dark:hover:bg-white/[0.06]'
-                  )
-                }
-              >
-                {tab.label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
+      <aside className="z-20 flex shrink-0 flex-col overflow-hidden border-b border-black/[0.06] px-3 py-3 md:h-full md:w-[232px] md:border-b-0 md:border-r md:px-3 md:py-5 dark:border-white/10">
+        <Link
+          to="/prompt/optimize"
+          className="px-3 text-[20px] font-semibold tracking-[-0.03em] text-foreground"
+          onClick={(event) => {
+            if (!isPlainClick(event)) return
+            event.preventDefault()
+            withViewTransition(() => navigate('/prompt/optimize'), 'fade')
+          }}
+        >
+          Prompt
+        </Link>
+        <p className="mb-1 mt-6 hidden px-3 text-[11px] font-medium uppercase tracking-[0.04em] text-[#86868b] md:block">
+          工作台
+        </p>
+        <nav
+          className="flex min-w-0 items-center gap-1 overflow-x-auto md:flex-col md:items-stretch md:gap-0.5 md:overflow-visible"
+          aria-label="Prompt 工作台模块"
+        >
+          {TABS.map((tab) => (
+            <NavLink
+              key={tab.to}
+              to={tab.to}
+              onClick={(event) => {
+                if (!isPlainClick(event)) return
+                event.preventDefault()
+                if (pathname === tab.to) return
+                withViewTransition(() => navigate(tab.to), 'fade')
+              }}
+              className={({ isActive }) =>
+                cn(
+                  'apple-press shrink-0 rounded-xl px-3 py-1.5 text-left text-[13px] tracking-tight transition-colors duration-200 md:py-2 md:text-[15px]',
+                  isActive
+                    ? 'bg-white font-medium text-foreground shadow-[0_1px_2px_rgba(0,0,0,0.06)] dark:bg-white/10 dark:shadow-none'
+                    : 'text-[#6e6e73] hover:bg-black/[0.04] hover:text-foreground dark:text-[#a1a1a6] dark:hover:bg-white/[0.06]'
+                )
+              }
+            >
+              {tab.label}
+            </NavLink>
+          ))}
+        </nav>
 
-        <div className="flex flex-wrap items-center gap-2 px-3 pb-3 md:mt-auto md:flex-col md:items-stretch">
-          <select
-            aria-label="选择模型"
-            className="h-8 min-w-0 flex-1 rounded-lg border border-black/10 bg-white/80 px-2 text-[12px] outline-none md:h-9 md:w-full md:flex-none md:text-[13px] dark:border-white/15 dark:bg-white/10"
-            value={providerId ?? ''}
-            onChange={(e) => setProviderId(e.target.value ? Number(e.target.value) : null)}
-          >
-            {enabled.length === 0 ? (
-              <option value="">未配置模型</option>
-            ) : (
-              enabled.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} ({p.model})
-                </option>
-              ))
-            )}
-          </select>
+        <div className="mt-3 flex flex-wrap items-center gap-2 md:mt-auto md:flex-col md:items-stretch md:gap-2">
+          <p className="hidden px-3 text-[11px] font-medium text-[#86868b] md:block">模型</p>
+          <ModelMenu
+            options={enabled.map((item) => ({ id: item.id, name: item.name, model: item.model }))}
+            value={providerId}
+            onChange={setProviderId}
+          />
           <Link
             to="/settings/models?from=prompt"
             aria-label="模型设置"
-            className="apple-press inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[12px] text-[#0066cc] hover:underline md:h-9 md:px-2 dark:text-[#2997ff]"
+            className="apple-press inline-flex h-9 items-center gap-2 rounded-xl px-3 text-[13px] text-[#0066cc] hover:bg-black/[0.04] dark:text-[#2997ff] dark:hover:bg-white/[0.06]"
+            onClick={(event) => {
+              if (!isPlainClick(event)) return
+              event.preventDefault()
+              withViewTransition(() => navigate('/settings/models?from=prompt'), 'forward')
+            }}
           >
             <Settings className="h-3.5 w-3.5" aria-hidden />
             模型设置
           </Link>
-          <div className="flex items-center gap-2 md:justify-between">
+          <div className="flex items-center justify-between gap-2 px-1 pt-1">
             <ThemeToggle />
-            <AuthNav accountTo="/settings/account?from=prompt" />
+            <AuthNav compact accountTo="/settings/account?from=prompt" />
           </div>
         </div>
       </aside>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <main key={pathname} className="apple-rise min-h-0 flex-1 overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col p-2 md:p-3 md:pl-0">
+        <main className="min-h-0 flex-1 overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)] dark:bg-[#1c1c1e] dark:shadow-none">
           <Outlet />
         </main>
         <IcpBeian />

@@ -4,6 +4,7 @@ import { LogOut } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
+import { withViewTransition } from '@/lib/viewTransition'
 
 const WORKSPACE_SETTINGS_LINKS = [
   { to: '/settings/models', label: '模型设置' },
@@ -54,6 +55,11 @@ export function SettingsSubnav({ className = '' }: { className?: string }) {
             key={link.to}
             to={link.to}
             end
+            onClick={(event) => {
+              if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+              event.preventDefault()
+              withViewTransition(() => navigate(link.to), 'fade')
+            }}
             className={({ isActive }) =>
               cn(
                 // 固定行高；激活态只用底色，不加 ring/shadow，避免看起来比旁边高
@@ -97,7 +103,12 @@ export function SettingsSubnav({ className = '' }: { className?: string }) {
         ) : null}
         <Link
           to={backTo}
-          className="inline-flex h-9 items-center rounded-xl border border-border px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="apple-press inline-flex h-9 items-center rounded-full bg-black/[0.05] px-4 text-[13px] text-foreground hover:bg-black/[0.08] dark:bg-white/10 dark:hover:bg-white/16"
+          onClick={(event) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+            event.preventDefault()
+            withViewTransition(() => navigate(backTo), 'back')
+          }}
         >
           返回
         </Link>

@@ -139,7 +139,7 @@ export function DesignPage() {
       className="flex h-full min-h-0 flex-col overflow-y-auto min-[1100px]:flex-row-reverse min-[1100px]:overflow-hidden"
       data-testid="prompt-design-page"
     >
-      <aside className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-5 py-8 min-[1100px]:w-[280px] min-[1100px]:max-w-none min-[1100px]:shrink-0 min-[1100px]:overflow-y-auto min-[1100px]:border-l min-[1100px]:border-black/10 min-[1100px]:px-4 min-[1100px]:py-6 dark:min-[1100px]:border-white/10">
+      <aside className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-5 py-8 min-[1100px]:w-[300px] min-[1100px]:max-w-none min-[1100px]:shrink-0 min-[1100px]:overflow-y-auto min-[1100px]:bg-[#f5f5f7] min-[1100px]:px-4 min-[1100px]:py-6 dark:min-[1100px]:bg-black/35">
         <div>
           <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em] min-[1100px]:text-[22px]">设计 Prompt</h2>
           <p className="mt-1 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">根据目标写出可复用 Prompt（流式生成）</p>
