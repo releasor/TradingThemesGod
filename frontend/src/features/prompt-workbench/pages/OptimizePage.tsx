@@ -30,7 +30,7 @@ import { lineDiff } from '@/features/prompt-workbench/domain/lineDiff'
 import { usePromptModelSelection } from '@/features/prompt-workbench/stores/modelSelection'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-import { btnGhost, btnPrimary, field, panel } from '@/features/prompt-workbench/ui'
+import { btnGhost, btnPrimary, field } from '@/features/prompt-workbench/ui'
 
 type LastAction =
   | { kind: 'optimize' }
@@ -441,12 +441,20 @@ export function OptimizePage() {
 
   return (
     <div
-      className="grid h-full min-h-0 grid-rows-[auto_minmax(12rem,1fr)] gap-3 overflow-y-auto lg:overflow-hidden"
+      className="grid h-full min-h-0 content-start gap-5 overflow-y-auto min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px] min-[1100px]:grid-rows-[auto_minmax(0,1fr)] min-[1100px]:content-stretch min-[1100px]:gap-0 min-[1100px]:overflow-hidden"
       data-testid="prompt-optimize-page"
     >
-      <div className="flex shrink-0 flex-wrap items-end justify-between gap-2">
+      <div className="order-1 mx-auto w-full max-w-[760px] px-5 pt-8 min-[1100px]:order-none min-[1100px]:col-start-3 min-[1100px]:row-start-1 min-[1100px]:max-w-none min-[1100px]:overflow-y-auto min-[1100px]:border-l min-[1100px]:border-black/10 min-[1100px]:px-4 min-[1100px]:pt-6 dark:min-[1100px]:border-white/10">
+        {!token ? (
+          <div className="mb-6 min-[1100px]:mb-4">
+            <p className="text-[13px] font-medium text-[#6e6e73] dark:text-[#a1a1a6]">Prompt</p>
+            <p className="mt-1 text-[32px] font-semibold leading-none tracking-[-0.03em] min-[1100px]:text-[22px]">
+              更好的 Prompt
+            </p>
+          </div>
+        ) : null}
         <div className="min-w-0">
-          <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em]">优化 Prompt</h2>
+          <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em] min-[1100px]:text-[22px]">优化 Prompt</h2>
           <p className="mt-1 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">
             默认用 Smart 把原意说清楚；需要特定结构时再选命名框架
           </p>
@@ -471,9 +479,7 @@ export function OptimizePage() {
         ) : null}
       </div>
 
-      <div className="grid min-h-0 gap-3 lg:grid-cols-2 lg:overflow-hidden">
-        {/* 左侧：输入 */}
-        <section className={cn(panel, 'min-h-[16rem] gap-3 p-4 lg:min-h-0')}>
+        <section className="order-3 mx-auto flex w-full max-w-[760px] min-h-[16rem] flex-col gap-3 px-5 min-[1100px]:order-none min-[1100px]:col-start-1 min-[1100px]:row-span-2 min-[1100px]:row-start-1 min-[1100px]:max-w-none min-[1100px]:min-h-0 min-[1100px]:overflow-hidden min-[1100px]:border-r min-[1100px]:border-black/10 min-[1100px]:p-6 dark:min-[1100px]:border-white/10">
           <div className="flex shrink-0 items-center justify-between gap-2">
             <span className="text-sm text-muted-foreground">原始 Prompt</span>
             <span className="text-xs text-muted-foreground tabular-nums">
@@ -506,7 +512,10 @@ export function OptimizePage() {
             </div>
           ) : null}
 
-          <div className="shrink-0 space-y-2">
+        </section>
+
+        <div className="order-2 mx-auto w-full max-w-[760px] space-y-3 px-5 min-[1100px]:order-none min-[1100px]:col-start-3 min-[1100px]:row-start-2 min-[1100px]:max-w-none min-[1100px]:overflow-y-auto min-[1100px]:border-l min-[1100px]:border-black/10 min-[1100px]:px-4 min-[1100px]:pb-6 dark:min-[1100px]:border-white/10">
+          <div className="space-y-2">
             <p className="text-xs text-muted-foreground">优化方式</p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="优化方式">
               <button
@@ -608,10 +617,9 @@ export function OptimizePage() {
               </button>
             ) : null}
           </div>
-        </section>
+        </div>
 
-        {/* 右侧：结果 + 操作 */}
-        <section className={cn(panel, 'min-h-[16rem] gap-3 p-4 lg:min-h-0')}>
+        <section className="order-4 mx-auto flex w-full max-w-[760px] min-h-[16rem] flex-col gap-3 px-5 pb-8 min-[1100px]:order-none min-[1100px]:col-start-2 min-[1100px]:row-span-2 min-[1100px]:row-start-1 min-[1100px]:max-w-none min-[1100px]:min-h-0 min-[1100px]:overflow-y-auto min-[1100px]:p-6">
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-medium text-muted-foreground">优化结果</h3>
@@ -957,7 +965,6 @@ export function OptimizePage() {
           ) : null}
 
         </section>
-      </div>
     </div>
   )
 }

@@ -18,7 +18,30 @@ import { extractVariables } from '@/features/prompt-workbench/domain/variables'
 import { usePromptModelSelection } from '@/features/prompt-workbench/stores/modelSelection'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-import { btnGhost, btnPrimary, field, panel } from '@/features/prompt-workbench/ui'
+import { btnGhost, btnPrimary, field, useWideInspector } from '@/features/prompt-workbench/ui'
+
+function LibraryInsertList({
+  items,
+  onPick,
+}: {
+  items: { id: number; title: string; body: string }[]
+  onPick: (body: string) => void
+}) {
+  return (
+    <div className="min-h-0 flex-1 space-y-1 overflow-y-auto">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className="block w-full truncate rounded-lg px-2 py-1.5 text-left text-sm hover:bg-black/[0.05] dark:hover:bg-white/10"
+          onClick={() => onPick(item.body)}
+        >
+          {item.title}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 export function ChatPage() {
   const toast = useToastContext()
@@ -30,6 +53,7 @@ export function ChatPage() {
   const [draft, setDraft] = useState('')
   const [insertBody, setInsertBody] = useState<string | null>(null)
   const [showLibrary, setShowLibrary] = useState(false)
+  const wide = useWideInspector()
 
   const { data: sessions = [] } = useQuery({
     queryKey: ['prompt-chat-sessions'],
@@ -71,6 +95,12 @@ export function ChatPage() {
     onError: (err: Error) => toast.error(err.message || '发送失败'),
   })
 
+  function pickLibraryItem(body: string) {
+    if (extractVariables(body).length) setInsertBody(body)
+    else setDraft((d) => (d ? `${d}\n${body}` : body))
+    setShowLibrary(false)
+  }
+
   async function newSession() {
     const s = await createChatSession({
       title: `对话 ${new Date().toLocaleString()}`,
@@ -82,10 +112,10 @@ export function ChatPage() {
 
   return (
     <div
-      className="grid h-full min-h-0 gap-3 overflow-y-auto lg:grid-cols-[15rem_minmax(0,1fr)] lg:overflow-hidden"
+      className="flex h-full min-h-0 flex-col overflow-hidden min-[1100px]:flex-row"
       data-testid="prompt-chat-page"
     >
-      <section className={cn(panel, 'min-h-[12rem] p-3 lg:min-h-0')}>
+      <section className="flex max-h-[34%] min-h-[9rem] w-full flex-col border-b border-black/10 p-3 min-[1100px]:max-h-none min-[1100px]:w-[240px] min-[1100px]:shrink-0 min-[1100px]:border-b-0 min-[1100px]:border-r dark:border-white/10">
         <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">会话</h2>
           <button
@@ -132,7 +162,7 @@ export function ChatPage() {
         </ul>
       </section>
 
-      <section className={cn(panel, 'min-h-[20rem] p-4 lg:min-h-0')}>
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col p-4">
         {!sessionId ? (
           <p className="text-sm text-muted-foreground">新建或选择一个会话开始</p>
         ) : (
@@ -161,24 +191,7 @@ export function ChatPage() {
               </button>
             </div>
 
-            {showLibrary ? (
-              <div className="mb-3 max-h-36 shrink-0 overflow-y-auto rounded-md border border-border p-2">
-                {library.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="block w-full truncate rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
-                    onClick={() => {
-                      if (extractVariables(item.body).length) setInsertBody(item.body)
-                      else setDraft((d) => (d ? `${d}\n${item.body}` : item.body))
-                      setShowLibrary(false)
-                    }}
-                  >
-                    {item.title}
-                  </button>
-                ))}
-              </div>
-            ) : null}
+            {showLibrary && !wide ? <LibraryInsertList items={library} onPick={pickLibraryItem} /> : null}
 
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
               {loadingMessages ? (
@@ -220,6 +233,13 @@ export function ChatPage() {
           </>
         )}
       </section>
+
+      {showLibrary && wide ? (
+        <aside className="hidden w-[260px] shrink-0 flex-col border-l border-black/10 p-3 min-[1100px]:flex dark:border-white/10">
+          <p className="mb-2 text-[13px] font-medium text-[#6e6e73]">从库插入</p>
+          <LibraryInsertList items={library} onPick={pickLibraryItem} />
+        </aside>
+      ) : null}
 
       <VariableFillDialog
         body={insertBody ?? ''}

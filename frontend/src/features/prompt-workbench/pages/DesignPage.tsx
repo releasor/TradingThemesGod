@@ -13,7 +13,7 @@ import { createPromptItem } from '@/features/prompt-workbench/api/library'
 import { PromptMarkdownPreview } from '@/features/prompt-workbench/components/PromptMarkdownPreview'
 import { usePromptModelSelection } from '@/features/prompt-workbench/stores/modelSelection'
 import { cn } from '@/lib/utils'
-import { btnGhost, btnPrimary, field, panel } from '@/features/prompt-workbench/ui'
+import { btnGhost, btnPrimary, field } from '@/features/prompt-workbench/ui'
 
 export function DesignPage() {
   const toast = useToastContext()
@@ -136,16 +136,16 @@ export function DesignPage() {
 
   return (
     <div
-      className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-y-auto lg:overflow-hidden"
+      className="flex h-full min-h-0 flex-col overflow-y-auto min-[1100px]:flex-row-reverse min-[1100px]:overflow-hidden"
       data-testid="prompt-design-page"
     >
-      <div className="shrink-0">
-        <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em]">设计 Prompt</h2>
-        <p className="mt-1 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">根据目标写出可复用 Prompt（流式生成）</p>
-      </div>
+      <aside className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-5 py-8 min-[1100px]:w-[280px] min-[1100px]:max-w-none min-[1100px]:shrink-0 min-[1100px]:overflow-y-auto min-[1100px]:border-l min-[1100px]:border-black/10 min-[1100px]:px-4 min-[1100px]:py-6 dark:min-[1100px]:border-white/10">
+        <div>
+          <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em] min-[1100px]:text-[22px]">设计 Prompt</h2>
+          <p className="mt-1 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">根据目标写出可复用 Prompt（流式生成）</p>
+        </div>
 
-      <div className="grid min-h-0 gap-3 lg:grid-cols-2 lg:overflow-hidden">
-        <section className={cn(panel, 'min-h-[18rem] gap-3 p-4 lg:min-h-0')}>
+        <section className="flex flex-col gap-3">
           <label className="flex min-h-0 flex-[1.2] flex-col text-sm">
             <span className="mb-1.5 shrink-0 text-muted-foreground">设计目标</span>
             <textarea
@@ -190,8 +190,9 @@ export function DesignPage() {
             ) : null}
           </div>
         </section>
+      </aside>
 
-        <section className={cn(panel, 'min-h-[16rem] gap-3 p-4 lg:min-h-0')}>
+        <section className="mx-auto flex w-full max-w-[760px] min-h-[16rem] flex-col gap-3 px-5 pb-8 min-[1100px]:max-w-none min-[1100px]:min-h-0 min-[1100px]:flex-1 min-[1100px]:overflow-hidden min-[1100px]:p-6">
           <div className="flex shrink-0 items-center justify-between gap-2">
             <h3 className="text-sm font-medium text-muted-foreground">
               生成结果
@@ -303,7 +304,6 @@ export function DesignPage() {
             </button>
           </div>
         </section>
-      </div>
     </div>
   )
 }

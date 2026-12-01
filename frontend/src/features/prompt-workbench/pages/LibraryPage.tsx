@@ -15,7 +15,7 @@ import { VariableFillDialog } from '@/features/prompt-workbench/components/Varia
 import { extractVariables } from '@/features/prompt-workbench/domain/variables'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
-import { btnGhost, btnPrimary, field, panel } from '@/features/prompt-workbench/ui'
+import { btnGhost, btnPrimary, field } from '@/features/prompt-workbench/ui'
 
 const btnIcon =
   'apple-press inline-flex h-8 items-center gap-1 rounded-full bg-black/[0.05] px-3 text-xs hover:bg-black/[0.08] dark:bg-white/10 dark:hover:bg-white/16'
@@ -71,82 +71,21 @@ export function LibraryPage() {
 
   return (
     <div
-      className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-3 overflow-y-auto lg:overflow-hidden"
+      className="flex h-full min-h-0 flex-col overflow-hidden min-[1100px]:flex-row"
       data-testid="prompt-library-page"
     >
-      <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em]">我的 Prompt</h2>
-          <p className="mt-1 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">
-            保存、搜索并用 {'{{变量}}'} 复用
-          </p>
-        </div>
-        <input
-          className={cn(field, 'h-9 sm:max-w-xs')}
-          placeholder="搜索标题或内容"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          aria-label="搜索 Prompt"
-        />
-      </div>
-
-      <div className="grid min-h-0 gap-3 lg:grid-cols-[minmax(18rem,0.9fr)_minmax(0,1.2fr)] lg:overflow-hidden">
-        <section className={cn(panel, 'min-h-[18rem] gap-3 p-4 lg:min-h-0')}>
-          <h3 className="shrink-0 font-medium">
-            {editing ? '编辑 Prompt' : '新建 Prompt'}
-          </h3>
-          <input
-            className={cn(field, 'h-9 shrink-0')}
-            placeholder="标题"
-            value={form.title}
-            onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-          />
-          <textarea
-            className={cn(field, 'min-h-0 flex-1 resize-none py-2')}
-            placeholder="正文，可用 {{audience}} 这类变量"
-            value={form.body}
-            onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
-          />
-          <div className="grid shrink-0 gap-2 sm:grid-cols-2">
+        <section className="flex max-h-[40%] min-h-[12rem] w-full flex-col border-b border-black/10 min-[1100px]:max-h-none min-[1100px]:w-[300px] min-[1100px]:shrink-0 min-[1100px]:border-b-0 min-[1100px]:border-r dark:border-white/10">
+          <div className="shrink-0 space-y-3 px-4 py-4">
+            <h2 className="text-[22px] font-semibold tracking-[-0.022em]">我的 Prompt</h2>
             <input
               className={cn(field, 'h-9')}
-              placeholder="分类"
-              value={form.category}
-              onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
-            />
-            <input
-              className={cn(field, 'h-9')}
-              placeholder="标签（逗号分隔）"
-              value={form.tags}
-              onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
+              placeholder="搜索标题或内容"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label="搜索 Prompt"
             />
           </div>
-          <div className="flex shrink-0 gap-2">
-            <button
-              type="button"
-              className={btnPrimary}
-              disabled={!form.title.trim() || !form.body.trim() || saveMutation.isPending}
-              onClick={() => saveMutation.mutate()}
-            >
-              {editing ? '保存修改' : '创建'}
-            </button>
-            {editing ? (
-              <button
-                type="button"
-                className={btnGhost}
-                onClick={() => {
-                  setEditing(null)
-                  setForm({ title: '', body: '', category: '', tags: '' })
-                }}
-              >
-                取消
-              </button>
-            ) : null}
-          </div>
-        </section>
-
-        <section className={cn(panel, 'min-h-[16rem] overflow-hidden lg:min-h-0')}>
-          <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+          <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto px-2 pb-3">
             {isLoading ? (
               <li className="px-1 text-sm text-muted-foreground">加载中…</li>
             ) : items.length === 0 ? (
@@ -240,7 +179,60 @@ export function LibraryPage() {
             )}
           </ul>
         </section>
-      </div>
+
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto px-6 py-6">
+          <h3 className="text-[22px] font-semibold tracking-[-0.022em]">
+            {editing ? '编辑 Prompt' : '新建 Prompt'}
+          </h3>
+          <input
+            className={cn(field, 'h-10 shrink-0')}
+            placeholder="标题"
+            value={form.title}
+            onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+          />
+          <textarea
+            className={cn(field, 'min-h-[16rem] flex-1 resize-none py-3 text-[16px] leading-relaxed')}
+            placeholder="正文，可用 {{audience}} 这类变量"
+            value={form.body}
+            onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))}
+          />
+          <div className="grid shrink-0 gap-2 sm:grid-cols-2">
+            <input
+              className={cn(field, 'h-9')}
+              placeholder="分类"
+              value={form.category}
+              onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+            />
+            <input
+              className={cn(field, 'h-9')}
+              placeholder="标签（逗号分隔）"
+              value={form.tags}
+              onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
+            />
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              className={btnPrimary}
+              disabled={!form.title.trim() || !form.body.trim() || saveMutation.isPending}
+              onClick={() => saveMutation.mutate()}
+            >
+              {editing ? '保存修改' : '创建'}
+            </button>
+            {editing ? (
+              <button
+                type="button"
+                className={btnGhost}
+                onClick={() => {
+                  setEditing(null)
+                  setForm({ title: '', body: '', category: '', tags: '' })
+                }}
+              >
+                取消
+              </button>
+            ) : null}
+          </div>
+        </section>
 
       <VariableFillDialog
         body={fillBody ?? ''}
