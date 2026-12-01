@@ -158,9 +158,9 @@ function FieldLabel({
 
 function inputClassName(extra?: string) {
   return cn(
-    'w-full rounded-xl border border-input/80 bg-background/80 px-3 py-2.5 text-sm shadow-sm',
-    'transition-all duration-200 placeholder:text-muted-foreground/70',
-    'focus:border-primary/50 focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20',
+    'w-full rounded-xl border border-transparent bg-[#f2f2f7] px-3 py-2.5 text-[15px] text-[#1d1d1f]',
+    'outline-none transition placeholder:text-[#86868b] focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15',
+    'dark:bg-white/[0.06] dark:text-white dark:focus:border-[#2997ff] dark:focus:bg-white/[0.08] dark:focus:ring-[#2997ff]/20',
     extra
   )
 }
@@ -299,7 +299,7 @@ export function ModelSettings() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#f2f2f7] text-[#1d1d1f] dark:bg-black dark:text-[#f5f5f7]">
 
       <div className="mx-auto w-full max-w-none space-y-5 px-3 py-6 sm:px-4 lg:px-5 xl:px-6">
         <div className="space-y-3">

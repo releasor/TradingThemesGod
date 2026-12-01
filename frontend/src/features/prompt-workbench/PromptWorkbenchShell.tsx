@@ -14,10 +14,11 @@ import { ModelMenu } from '@/features/prompt-workbench/components/ModelMenu'
 import { usePromptModelSelection } from '@/features/prompt-workbench/stores/modelSelection'
 
 const TABS = [
-  { to: '/prompt/optimize', label: '优化' },
-  { to: '/prompt/design', label: '设计' },
-  { to: '/prompt/library', label: '我的 Prompt' },
-  { to: '/prompt/chat', label: '自由聊天' },
+  { to: '/prompt', label: '主页', end: true },
+  { to: '/prompt/optimize', label: '优化', end: false },
+  { to: '/prompt/design', label: '设计', end: false },
+  { to: '/prompt/library', label: '我的 Prompt', end: false },
+  { to: '/prompt/chat', label: '自由聊天', end: false },
 ] as const
 
 function isPlainClick(event: MouseEvent) {
@@ -55,17 +56,17 @@ export function PromptWorkbenchShell() {
 
   return (
     <div
-      className="flex h-dvh w-full flex-col overflow-hidden bg-[#f5f5f7] md:flex-row dark:bg-black"
+      className="flex h-dvh w-full flex-col overflow-hidden bg-[#f2f2f7] md:flex-row dark:bg-black"
       data-testid="prompt-workbench-shell"
     >
       <aside className="z-20 flex shrink-0 flex-col overflow-hidden border-b border-black/[0.06] px-3 py-3 md:h-full md:w-[232px] md:border-b-0 md:border-r md:px-3 md:py-5 dark:border-white/10">
         <Link
-          to="/prompt/optimize"
-          className="px-3 text-[20px] font-semibold tracking-[-0.03em] text-foreground"
+          to="/prompt"
+          className="px-3 text-[20px] font-semibold tracking-[-0.03em] text-[#1d1d1f] dark:text-white"
           onClick={(event) => {
             if (!isPlainClick(event)) return
             event.preventDefault()
-            withViewTransition(() => navigate('/prompt/optimize'), 'fade')
+            withViewTransition(() => navigate('/prompt'), 'fade')
           }}
         >
           Prompt
@@ -81,6 +82,7 @@ export function PromptWorkbenchShell() {
             <NavLink
               key={tab.to}
               to={tab.to}
+              end={tab.end}
               onClick={(event) => {
                 if (!isPlainClick(event)) return
                 event.preventDefault()
@@ -129,7 +131,7 @@ export function PromptWorkbenchShell() {
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col p-2 md:p-3 md:pl-0">
-        <main className="min-h-0 flex-1 overflow-hidden rounded-[22px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(0,0,0,0.04)] dark:bg-[#1c1c1e] dark:shadow-none">
+        <main className="min-h-0 flex-1 overflow-hidden rounded-[22px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-[#1c1c1e] dark:shadow-none">
           <Outlet />
         </main>
         <IcpBeian />

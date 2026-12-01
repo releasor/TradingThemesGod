@@ -444,7 +444,7 @@ export function OptimizePage() {
       className="grid h-full min-h-0 content-start gap-5 overflow-y-auto min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px] min-[1100px]:grid-rows-[auto_minmax(0,1fr)] min-[1100px]:content-stretch min-[1100px]:gap-0 min-[1100px]:overflow-hidden"
       data-testid="prompt-optimize-page"
     >
-      <div className="order-1 mx-auto w-full max-w-[760px] px-5 pt-8 min-[1100px]:order-none min-[1100px]:col-start-3 min-[1100px]:row-start-1 min-[1100px]:max-w-none min-[1100px]:overflow-y-auto min-[1100px]:bg-[#f5f5f7] min-[1100px]:px-4 min-[1100px]:pt-6 dark:min-[1100px]:bg-black/35">
+      <div className="order-1 mx-auto w-full max-w-[760px] px-5 pt-8 min-[1100px]:order-none min-[1100px]:col-start-3 min-[1100px]:row-start-1 min-[1100px]:max-w-none min-[1100px]:overflow-y-auto min-[1100px]:bg-[#eaeaef] min-[1100px]:px-4 min-[1100px]:pt-6 dark:min-[1100px]:bg-black/35">
         {!token ? (
           <div className="mb-6 min-[1100px]:mb-4">
             <p className="text-[13px] font-medium text-[#6e6e73] dark:text-[#a1a1a6]">Prompt</p>
@@ -514,7 +514,7 @@ export function OptimizePage() {
 
         </section>
 
-        <div className="order-2 mx-auto w-full max-w-[760px] space-y-4 px-5 min-[1100px]:order-none min-[1100px]:col-start-3 min-[1100px]:row-start-2 min-[1100px]:max-w-none min-[1100px]:overflow-y-auto min-[1100px]:bg-[#f5f5f7] min-[1100px]:px-4 min-[1100px]:pb-6 dark:min-[1100px]:bg-black/35">
+        <div className="order-2 mx-auto w-full max-w-[760px] space-y-4 px-5 min-[1100px]:order-none min-[1100px]:col-start-3 min-[1100px]:row-start-2 min-[1100px]:max-w-none min-[1100px]:overflow-y-auto min-[1100px]:bg-[#eaeaef] min-[1100px]:px-4 min-[1100px]:pb-6 dark:min-[1100px]:bg-black/35">
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">优化方式</p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="优化方式">

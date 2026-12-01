@@ -54,6 +54,11 @@ const PromptChatPage = lazy(() =>
     default: m.ChatPage,
   }))
 )
+const PromptHomePage = lazy(() =>
+  import('@/features/prompt-workbench/pages/HomePage').then((m) => ({
+    default: m.HomePage,
+  }))
+)
 
 /** 已关闭应用路由统一回项目入口 */
 function TradingAppClosed() {
@@ -192,7 +197,14 @@ function App() {
                     </ErrorBoundary>
                   }
                 >
-                  <Route index element={<Navigate to="optimize" replace />} />
+                  <Route
+                    index
+                    element={
+                      <ErrorBoundary>
+                        <PromptHomePage />
+                      </ErrorBoundary>
+                    }
+                  />
                   <Route
                     path="design"
                     element={

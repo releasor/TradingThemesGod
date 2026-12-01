@@ -47,6 +47,7 @@ describe('PromptWorkbenchShell', () => {
       </QueryClientProvider>
     )
     expect(screen.getByTestId('prompt-workbench-shell')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '主页' })).toHaveAttribute('href', '/prompt')
     expect(screen.getByRole('link', { name: '优化' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '设计' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '我的 Prompt' })).toBeInTheDocument()

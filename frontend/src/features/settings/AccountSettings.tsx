@@ -105,7 +105,7 @@ export function AccountSettings() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#f2f2f7] text-[#1d1d1f] dark:bg-black dark:text-[#f5f5f7]">
       <main className="mx-auto w-full max-w-none space-y-5 px-3 py-6 sm:px-4 lg:px-5 xl:px-6">
         <div className="space-y-3">
           <div className="flex items-center gap-3">
@@ -174,7 +174,7 @@ export function AccountSettings() {
                       required
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="w-full rounded-xl border border-border bg-background px-3 py-2"
+                      className="w-full rounded-xl border border-transparent bg-[#f2f2f7] px-3 py-2 text-[15px] text-[#1d1d1f] outline-none focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15 dark:bg-white/[0.06] dark:text-white dark:focus:border-[#2997ff] dark:focus:bg-white/[0.08]"
                     />
                   </label>
                   <label className="block space-y-1.5 text-sm">
@@ -186,7 +186,7 @@ export function AccountSettings() {
                       minLength={6}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full rounded-xl border border-border bg-background px-3 py-2"
+                      className="w-full rounded-xl border border-transparent bg-[#f2f2f7] px-3 py-2 text-[15px] text-[#1d1d1f] outline-none focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15 dark:bg-white/[0.06] dark:text-white dark:focus:border-[#2997ff] dark:focus:bg-white/[0.08]"
                     />
                   </label>
                   <label className="block space-y-1.5 text-sm">
@@ -198,7 +198,7 @@ export function AccountSettings() {
                       minLength={6}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full rounded-xl border border-border bg-background px-3 py-2"
+                      className="w-full rounded-xl border border-transparent bg-[#f2f2f7] px-3 py-2 text-[15px] text-[#1d1d1f] outline-none focus:border-[#0071e3] focus:bg-white focus:ring-4 focus:ring-[#0071e3]/15 dark:bg-white/[0.06] dark:text-white dark:focus:border-[#2997ff] dark:focus:bg-white/[0.08]"
                     />
                   </label>
                   {passwordError ? (

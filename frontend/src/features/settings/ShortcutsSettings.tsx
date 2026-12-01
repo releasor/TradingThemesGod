@@ -6,7 +6,7 @@ import { KEYBOARD_SHORTCUTS } from '@/components/keyboardShortcuts'
 /** 快捷键设置页 */
 export function ShortcutsSettings() {
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#f2f2f7] text-[#1d1d1f] dark:bg-black dark:text-[#f5f5f7]">
       <main className="mx-auto w-full max-w-none space-y-5 px-3 py-6 sm:px-4 lg:px-5 xl:px-6">
         <div className="space-y-3">
           <div className="flex items-center gap-3">
