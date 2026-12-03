@@ -38,9 +38,9 @@ COPY --from=builder /usr/local/bin /usr/local/bin
 # 复制应用代码
 COPY . .
 
-# 复制启动脚本
+# 复制启动脚本。去掉 Windows 换行，否则容器里找不到解释器。
 COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 
 # 暴露端口
 EXPOSE 8000
