@@ -17,6 +17,13 @@ def test_smart_system_mentions_clarity_and_extra_goal():
     assert "更短" in text
 
 
+def test_ready_system_forbids_fill_in_blanks():
+    text = build_optimize_system(mode="framework", framework="READY", extra_goal=None)
+    assert "写完" in text
+    assert "{{变量}}" in text
+    assert "请填写" in text
+
+
 def test_crispe_system_includes_framework_hint():
     text = build_optimize_system(mode="framework", framework="CRISPE", extra_goal=None)
     assert "CRISPE" in text.upper() or "角色" in text

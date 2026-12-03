@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-FRAMEWORKS = ("CRISPE", "CO-STAR", "APE", "BROKE", "TRACE", "RTF")
+FRAMEWORKS = ("READY", "CRISPE", "CO-STAR", "APE", "BROKE", "TRACE", "RTF")
 
 _FRAMEWORK_HINTS: dict[str, str] = {
     "CRISPE": (
@@ -60,6 +60,18 @@ def build_optimize_system(
     framework: str | None,
     extra_goal: str | None,
 ) -> str:
+    key = (framework or "").upper()
+    if mode == "framework" and key == "READY":
+        base = (
+            "你是 Prompt 优化助手。把用户给出的原文改写成一份已经写完、可以原样复制使用的 Prompt。"
+            "结果必须本身就是完好的指令：角色、任务、约束、步骤和输出格式都写进正文。"
+            "不要留下任何需要用户再填的信息。禁止 {{变量}}、空括号、下划线空位、待补充、请填写、请用户提供。"
+            "原文没写清的部分，按常见且合理的具体做法直接写死，不要反问，不要列出待确认项。"
+            "只输出这份 Prompt 正文，不要解释，不要用 Markdown 代码围栏包裹。"
+        )
+        if extra_goal and extra_goal.strip():
+            base = f"{base}\n额外目标：{extra_goal.strip()}"
+        return base
     base = (
         "你是 Prompt 优化助手。在保留原意的前提下，改写得更清晰、可执行、便于复用。"
         "优先补全：角色、输入、约束、输出格式、失败兜底；保留已有 {{variable}} 占位符。"

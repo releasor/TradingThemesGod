@@ -1,42 +1,47 @@
 export const OPTIMIZE_FRAMEWORKS = [
   {
+    id: 'READY',
+    label: '直接用',
+    hint: '写完即可复制使用，不再留待填项',
+    description:
+      '选定后直接给出已经写完的 Prompt。不留变量、空位或待补充，复制就能用。',
+  },
+  {
     id: 'CRISPE',
-    label: 'CRISPE',
+    label: '角色约束',
     hint: '角色、背景、任务、个性与示例',
     description:
-      '按 Capacity/Role、Insight、Statement、Personality、Experiment 组织，适合需要明确角色与约束的完整 Prompt。',
+      '按角色、背景、任务、个性与示例组织，适合需要明确角色与约束的完整 Prompt。',
   },
   {
     id: 'CO-STAR',
-    label: 'CO-STAR',
+    label: '对外文案',
     hint: '情境、目标、风格、语气、受众、格式',
-    description:
-      '按 Context、Objective、Style、Tone、Audience、Response 组织，适合对外沟通与文案类生成。',
+    description: '按情境、目标、风格、语气、受众和格式组织，适合对外沟通与文案类生成。',
   },
   {
     id: 'APE',
-    label: 'APE',
+    label: '短平快',
     hint: '行动、目的、期望',
-    description: '按 Action、Purpose、Expectation 组织，适合短平快任务，结构直给。',
+    description: '按行动、目的和期望组织，适合短平快任务，结构直给。',
   },
   {
     id: 'BROKE',
-    label: 'BROKE',
+    label: '多步骤',
     hint: '背景、角色、目标、结果、演化',
-    description:
-      '按 Background、Role、Objectives、Key results、Evolve 组织，适合复杂、多步骤工作流。',
+    description: '按背景、角色、目标、结果和演化组织，适合复杂、多步骤工作流。',
   },
   {
     id: 'TRACE',
-    label: 'TRACE',
+    label: '带示例',
     hint: '任务、请求、动作、上下文、示例',
-    description: '按 Task、Request、Action、Context、Example 组织，适合需要示例驱动的结构化任务。',
+    description: '按任务、请求、动作、上下文和示例组织，适合需要示例驱动的结构化任务。',
   },
   {
     id: 'RTF',
-    label: 'RTF',
+    label: '极简',
     hint: '角色、任务、格式',
-    description: '按 Role、Task、Format 组织，适合极简约束、说明即用的场景。',
+    description: '按角色、任务和格式组织，适合极简约束、说明即用的场景。',
   },
 ] as const
 
