@@ -134,6 +134,8 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+    overflow-wrap: break-word;
+    line-height: 1.5;
     font-family:
       -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
       "Segoe UI Variable", "Segoe UI", "PingFang SC", "Hiragino Sans GB",
@@ -144,6 +146,11 @@
     text-rendering: optimizeLegibility;
     scrollbar-width: thin;
     scrollbar-color: hsl(var(--scrollbar-thumb)) hsl(var(--scrollbar-track));
+  }
+
+  #root {
+    overflow-x: clip;
+    max-width: 100%;
   }
 
   h1, h2, h3 {

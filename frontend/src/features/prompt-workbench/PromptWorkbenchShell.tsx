@@ -1,13 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Settings } from 'lucide-react'
+import { Menu, Settings, X } from 'lucide-react'
 
 import { fetchModelProviders } from '@/api/model-provider'
 import { AuthNav } from '@/components/AuthNav'
 import { useAuthStore } from '@/stores/auth'
 import { IcpBeian } from '@/components/IcpBeian'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import AnimatedList, { type AnimatedListItem } from '@/components/react-bits/AnimatedList/AnimatedList'
+import { useListTheme } from '@/components/react-bits/AnimatedList/useListTheme'
 import { cn } from '@/lib/utils'
 import { withViewTransition } from '@/lib/viewTransition'
 import { ModelMenu } from '@/features/prompt-workbench/components/ModelMenu'
@@ -25,46 +27,18 @@ function isPlainClick(event: MouseEvent) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey
 }
 
-function useSlidingTab() {
-  const navRef = useRef<HTMLElement>(null)
-  const [box, setBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
+const NAV_ITEMS: AnimatedListItem[] = TABS.map((tab) => ({ id: tab.to, title: tab.label }))
 
-  const measure = useCallback(() => {
-    const nav = navRef.current
-    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]')
-    if (!nav || !active) return
-    const next = {
-      x: active.offsetLeft,
-      y: active.offsetTop,
-      w: active.offsetWidth,
-      h: active.offsetHeight,
-    }
-    setBox((prev) =>
-      prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h
-        ? prev
-        : next
-    )
-  }, [])
-
-  useLayoutEffect(() => {
-    measure()
-  })
-
-  useEffect(() => {
-    const nav = navRef.current
-    if (!nav || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(measure)
-    observer.observe(nav)
-    return () => observer.disconnect()
-  }, [measure])
-
-  return { navRef, box }
+function activeTabIndex(pathname: string) {
+  return TABS.findIndex((tab) => (tab.end ? pathname === tab.to : pathname === tab.to || pathname.startsWith(`${tab.to}/`)))
 }
 
 export function PromptWorkbenchShell() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const { navRef, box } = useSlidingTab()
+  const listTheme = useListTheme()
+  const selectedTab = activeTabIndex(pathname)
+  const [menuOpen, setMenuOpen] = useState(false)
   const token = useAuthStore((s) => s.token)
   const providerId = usePromptModelSelection((s) => s.providerId)
   const setProviderId = usePromptModelSelection((s) => s.setProviderId)
@@ -84,6 +58,19 @@ export function PromptWorkbenchShell() {
   }, [enabled, providerId, setProviderId])
 
   useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [menuOpen])
+
+  useEffect(() => {
     const previous = document.title
     document.title = 'Prompt 工作台'
     return () => {
@@ -93,56 +80,88 @@ export function PromptWorkbenchShell() {
 
   return (
     <div
-      className="flex h-dvh w-full flex-col overflow-hidden bg-[#f2f2f7] md:flex-row dark:bg-black"
+      className="flex h-dvh w-full flex-col overflow-hidden bg-transparent min-[1024px]:flex-row"
       data-testid="prompt-workbench-shell"
     >
-      <aside className="z-20 flex shrink-0 flex-col overflow-hidden border-b border-black/[0.06] px-3 py-3 md:h-full md:w-[232px] md:border-b-0 md:border-r md:px-3 md:py-5 dark:border-white/10">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-black/[0.06] px-3 min-[1024px]:hidden dark:border-white/10">
         <Link
           to="/prompt"
-          className="px-3 text-[20px] font-semibold tracking-[-0.03em] text-[#1d1d1f] dark:text-white"
+          className="text-[20px] font-semibold tracking-[-0.03em] text-[#1d1d1f] dark:text-white"
         >
           Prompt
         </Link>
-        <p className="mb-1 mt-6 hidden px-3 text-[11px] font-medium uppercase tracking-[0.04em] text-[#86868b] md:block">
+        <button
+          type="button"
+          className="grid h-11 w-11 place-items-center rounded-xl text-[#1d1d1f] hover:bg-black/[0.05] dark:text-white dark:hover:bg-white/10"
+          aria-label={menuOpen ? '关闭菜单' : '打开菜单'}
+          aria-expanded={menuOpen}
+          aria-controls="prompt-nav"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </button>
+      </header>
+      {menuOpen ? (
+        <button
+          type="button"
+          className="fixed bottom-0 right-0 top-14 left-[min(100%,20rem)] z-30 bg-black/40 min-[1024px]:hidden"
+          aria-label="关闭菜单"
+          onClick={() => setMenuOpen(false)}
+        />
+      ) : null}
+      <aside
+        id="prompt-nav"
+        className={cn(
+          'z-40 flex shrink-0 flex-col overflow-visible bg-[#f5f5f7] px-3 py-3 dark:bg-black dark:border-white/10',
+          'fixed inset-y-0 left-0 w-[min(100%,20rem)] border-r border-black/[0.06] transition-transform duration-200',
+          menuOpen ? 'translate-x-0' : '-translate-x-full',
+          'min-[1024px]:static min-[1024px]:z-20 min-[1024px]:h-full min-[1024px]:w-[232px] min-[1024px]:translate-x-0 min-[1024px]:border-b-0 min-[1024px]:border-r min-[1024px]:bg-transparent min-[1024px]:py-5 min-[1024px]:transition-none dark:min-[1024px]:bg-transparent'
+        )}
+      >
+        <div className="mb-3 flex items-center justify-between min-[1024px]:mb-0">
+          <Link
+            to="/prompt"
+            className="px-3 text-[20px] font-semibold tracking-[-0.03em] text-[#1d1d1f] dark:text-white"
+          >
+            Prompt
+          </Link>
+          <button
+            type="button"
+            className="grid h-11 w-11 place-items-center rounded-xl min-[1024px]:hidden"
+            aria-label="关闭菜单"
+            onClick={() => setMenuOpen(false)}
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <p className="mb-1 mt-4 hidden px-3 text-[11px] font-medium uppercase tracking-[0.04em] text-[#86868b] min-[1024px]:mt-6 min-[1024px]:block">
           工作台
         </p>
-        <nav
-          ref={navRef}
-          className="relative flex min-w-0 items-center gap-1 overflow-x-auto md:flex-col md:items-stretch md:gap-0.5 md:overflow-visible"
-          aria-label="Prompt 工作台模块"
-        >
-          {box ? (
-            <span
-              aria-hidden
-              className="apple-tab-indicator"
-              style={{
-                width: box.w,
-                height: box.h,
-                transform: `translate3d(${box.x}px, ${box.y}px, 0)`,
-              }}
-            />
-          ) : null}
-          {TABS.map((tab) => (
-            <NavLink
-              key={tab.to}
-              to={tab.to}
-              end={tab.end}
-              className={({ isActive }) =>
-                cn(
-                  'relative z-10 shrink-0 rounded-xl px-3 py-1.5 text-left text-[13px] tracking-tight transition-colors duration-300 md:py-2 md:text-[15px]',
-                  isActive
-                    ? 'font-medium text-[#1d1d1f] dark:text-white'
-                    : 'text-[#6e6e73] hover:text-[#1d1d1f] dark:text-[#a1a1a6] dark:hover:text-white'
-                )
-              }
-            >
-              {tab.label}
-            </NavLink>
-          ))}
-        </nav>
+        <div className="min-w-0" aria-label="Prompt 工作台模块">
+          <AnimatedList
+            items={NAV_ITEMS}
+            selectedIndex={selectedTab}
+            selectOnHover
+            animation="pop"
+            frame={false}
+            appearance="bar"
+            theme={listTheme}
+            width="100%"
+            maxHeight="none"
+            gap={6}
+            radius={12}
+            showGradients={false}
+            displayScrollbar={false}
+            onItemSelect={(item) => {
+              if (typeof item !== 'object' || item.id == null) return
+              const to = String(item.id)
+              if (to !== pathname) navigate(to)
+            }}
+          />
+        </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2 md:mt-auto md:flex-col md:items-stretch md:gap-2">
-          <p className="hidden px-3 text-[11px] font-medium text-[#86868b] md:block">模型</p>
+        <div className="mt-3 flex flex-col items-stretch gap-2 min-[1024px]:mt-auto">
+          <p className="hidden px-3 text-[11px] font-medium text-[#86868b] min-[1024px]:block">模型</p>
           <ModelMenu
             options={enabled.map((item) => ({ id: item.id, name: item.name, model: item.model }))}
             value={providerId}
@@ -151,7 +170,7 @@ export function PromptWorkbenchShell() {
           <Link
             to="/settings/models?from=prompt"
             aria-label="模型设置"
-            className="apple-press inline-flex h-9 items-center gap-2 rounded-xl px-3 text-[13px] text-[#0066cc] hover:bg-black/[0.04] dark:text-[#2997ff] dark:hover:bg-white/[0.06]"
+            className="apple-press inline-flex h-11 items-center gap-2 rounded-xl px-3 text-[14px] text-[#0066cc] hover:bg-black/[0.04] min-[1024px]:h-9 min-[1024px]:text-[13px] dark:text-[#2997ff] dark:hover:bg-white/[0.06]"
             onClick={(event) => {
               if (!isPlainClick(event)) return
               event.preventDefault()
@@ -169,7 +188,7 @@ export function PromptWorkbenchShell() {
       </aside>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col p-2 md:p-3 md:pl-0">
-        <main className="min-h-0 flex-1 overflow-hidden rounded-[22px] border border-black/[0.06] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_32px_rgba(0,0,0,0.06)] dark:border-white/10 dark:bg-[#1c1c1e] dark:shadow-none">
+        <main className="min-h-0 flex-1 overflow-hidden bg-transparent">
           <div key={pathname} className="apple-tab-in h-full min-h-0 overflow-hidden">
             <Outlet />
           </div>

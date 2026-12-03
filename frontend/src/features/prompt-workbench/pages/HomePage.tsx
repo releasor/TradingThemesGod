@@ -1,7 +1,10 @@
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 
 import { Rise } from '@/components/Rise'
+import { TechText } from '@/components/TechText/TechText'
+import AnimatedList, { type AnimatedListItem } from '@/components/react-bits/AnimatedList/AnimatedList'
+import { useListTheme } from '@/components/react-bits/AnimatedList/useListTheme'
 
 const ENTRIES = [
   { to: '/prompt/optimize', title: '优化', detail: '把已有 Prompt 说清楚' },
@@ -10,33 +13,59 @@ const ENTRIES = [
   { to: '/prompt/chat', title: '自由聊天', detail: '直接和模型对话' },
 ] as const
 
+const ENTRY_ITEMS: AnimatedListItem[] = ENTRIES.map((entry) => ({
+  id: entry.to,
+  title: entry.title,
+  description: entry.detail,
+  meta: <ChevronRight className="h-4 w-4" aria-hidden />,
+}))
+
 export function HomePage() {
+  const navigate = useNavigate()
+  const theme = useListTheme()
+
   return (
-    <div className="h-full overflow-y-auto bg-white px-6 py-12 dark:bg-[#1c1c1e]" data-testid="prompt-home">
+    <div className="h-full overflow-y-auto px-6 py-12" data-testid="prompt-home">
       <Rise className="mx-auto w-full max-w-[640px]">
         <p className="text-[13px] font-medium text-[#6e6e73] dark:text-[#a1a1a6]">Prompt</p>
-        <h1 className="mt-2 text-[40px] font-semibold leading-none tracking-[-0.03em] text-[#1d1d1f] dark:text-white">
-          更好的 Prompt
-        </h1>
-        <p className="mt-4 text-[17px] leading-snug text-[#6e6e73] dark:text-[#a1a1a6]">
+        <h1 className="sr-only">更好的 Prompt</h1>
+        <div className="relative mt-3 h-[128px] w-full text-[#1d1d1f] dark:text-white">
+          <TechText
+            text="更好的 Prompt"
+            fontWeight={600}
+            fontSize={150}
+            align="left"
+            tight
+            reveal="letter"
+            dashLength={4}
+            dashGap={2}
+            specks={15}
+            intro="none"
+            introDuration={2}
+            clickKick
+            guides={false}
+          />
+        </div>
+        <p className="mt-3 text-[17px] leading-snug text-[#6e6e73] dark:text-[#a1a1a6]">
           优化、设计、保存，或直接和模型聊。
         </p>
-        <ul className="mt-10 overflow-hidden rounded-[18px] bg-[#f2f2f7] dark:bg-black/45">
-          {ENTRIES.map((entry, index) => (
-            <li key={entry.to} className={index > 0 ? 'border-t border-black/[0.06] dark:border-white/10' : undefined}>
-              <Link
-                to={entry.to}
-                className="apple-press flex items-center gap-3 px-4 py-3.5 hover:bg-black/[0.03] dark:hover:bg-white/[0.04]"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[17px] font-medium text-[#1d1d1f] dark:text-white">{entry.title}</span>
-                  <span className="mt-0.5 block text-[13px] text-[#6e6e73] dark:text-[#a1a1a6]">{entry.detail}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-[#86868b]" aria-hidden />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-10">
+          <AnimatedList
+            items={ENTRY_ITEMS}
+            animation="pop"
+            frame={false}
+            appearance="bar"
+            radius={12}
+            theme={theme}
+            width="100%"
+            maxHeight="none"
+            showGradients={false}
+            displayScrollbar={false}
+            onItemSelect={(item) => {
+              if (typeof item === 'object' && item.id) navigate(String(item.id))
+            }}
+          />
+        </div>
       </Rise>
     </div>
   )

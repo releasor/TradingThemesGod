@@ -28,8 +28,17 @@ vi.mock('@/api/model-provider', () => ({
   ],
 }))
 
+class ListObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+vi.stubGlobal('ResizeObserver', ListObserver)
+vi.stubGlobal('IntersectionObserver', ListObserver)
+
 vi.mock('@/components/ThemeToggle', () => ({
   ThemeToggle: () => <button type="button">theme</button>,
+  useTheme: () => ({ theme: 'light', setTheme: () => undefined }),
 }))
 
 describe('PromptWorkbenchShell', () => {
@@ -47,11 +56,11 @@ describe('PromptWorkbenchShell', () => {
       </QueryClientProvider>
     )
     expect(screen.getByTestId('prompt-workbench-shell')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '主页' })).toHaveAttribute('href', '/prompt')
-    expect(screen.getByRole('link', { name: '优化' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '设计' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '我的 Prompt' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '自由聊天' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '主页' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '优化' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('option', { name: '设计' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '我的 Prompt' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '自由聊天' })).toBeInTheDocument()
     expect(document.title).toBe('Prompt 工作台')
     expect(screen.getByTestId('icp-beian-link')).toHaveAttribute(
       'href',
