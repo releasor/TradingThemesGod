@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
+
+import LatticeLoader from '@/components/react-bits/LatticeLoader/LatticeLoader'
 
 import { fetchModelProviders } from '@/api/model-provider'
 import { useToastContext } from '@/App'
@@ -46,6 +48,7 @@ function countChars(text: string) {
 
 export function OptimizePage() {
   const toast = useToastContext()
+  const queryClient = useQueryClient()
   const navigate = useNavigate()
   const location = useLocation()
   const token = useAuthStore((s) => s.token)
@@ -85,6 +88,8 @@ export function OptimizePage() {
   const [loading, setLoading] = useState(false)
   const [streaming, setStreaming] = useState(false)
   const [streamHint, setStreamHint] = useState<string | null>(null)
+  const [prepText, setPrepText] = useState('')
+  const [answerStarted, setAnswerStarted] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lastAction, setLastAction] = useState<LastAction | null>(null)
   const [compareMode, setCompareMode] = useState<CompareMode>('off')
@@ -99,34 +104,72 @@ export function OptimizePage() {
   const streamBufRef = useRef('')
   const streamRafRef = useRef<number | null>(null)
   const streamFirstDeltaRef = useRef(true)
+  const answerStartedRef = useRef(false)
+  const prepRef = useRef('')
+  const prepRafRef = useRef<number | null>(null)
+  const prepBoxRef = useRef<HTMLPreElement | null>(null)
 
   function resetStreamUi() {
     if (streamRafRef.current != null) {
       cancelAnimationFrame(streamRafRef.current)
       streamRafRef.current = null
     }
+    if (prepRafRef.current != null) {
+      cancelAnimationFrame(prepRafRef.current)
+      prepRafRef.current = null
+    }
     streamBufRef.current = ''
     streamFirstDeltaRef.current = true
+    answerStartedRef.current = false
+    prepRef.current = ''
+    setPrepText('')
+    setAnswerStarted(false)
     setStreamHint(null)
+  }
+
+  function schedulePrepPaint() {
+    if (prepRafRef.current != null) return
+    prepRafRef.current = requestAnimationFrame(() => {
+      prepRafRef.current = null
+      setPrepText(prepRef.current)
+    })
+  }
+
+  function beginAnswer(text: string) {
+    if (prepRafRef.current != null) {
+      cancelAnimationFrame(prepRafRef.current)
+      prepRafRef.current = null
+    }
+    prepRef.current = ''
+    answerStartedRef.current = true
+    streamFirstDeltaRef.current = false
+    flushSync(() => {
+      setPrepText('')
+      setStreamHint(null)
+      setAnswerStarted(true)
+      setResult((prev) => prev + text)
+    })
   }
 
   function handleStreamEvent(event: StreamEvent) {
     if (event.type === 'start') {
-      setStreamHint('已连接后端，等待模型首字（推理模型可能需 10–30 秒）…')
+      setStreamHint('已连接后端，正在请求模型…')
       return
     }
     if (event.type === 'status') {
+      if (answerStartedRef.current) return
       setStreamHint(event.message)
       return
     }
+    if (event.type === 'thinking') {
+      if (answerStartedRef.current) return
+      prepRef.current += event.text
+      schedulePrepPaint()
+      return
+    }
     if (event.type === 'delta') {
-      setStreamHint(null)
-      if (streamFirstDeltaRef.current) {
-        streamFirstDeltaRef.current = false
-        // 首包立刻上屏，避免 React 18 批量合并导致“干等”
-        flushSync(() => {
-          setResult((prev) => prev + event.text)
-        })
+      if (!answerStartedRef.current) {
+        beginAnswer(event.text)
         return
       }
       streamBufRef.current += event.text
@@ -147,6 +190,10 @@ export function OptimizePage() {
       }
       const pending = streamBufRef.current
       streamBufRef.current = ''
+      answerStartedRef.current = true
+      prepRef.current = ''
+      setPrepText('')
+      setAnswerStarted(true)
       setStreamHint(null)
       setResult(event.result || pending)
       if (event.run_id != null) setRunId(event.run_id)
@@ -167,6 +214,12 @@ export function OptimizePage() {
   useEffect(() => {
     return () => abortRef.current?.abort()
   }, [])
+
+  useEffect(() => {
+    const box = prepBoxRef.current
+    if (!box) return
+    box.scrollTop = box.scrollHeight
+  }, [prepText])
 
   function appendChip(value: string) {
     setExtraGoal((prev) => {
@@ -351,6 +404,7 @@ export function OptimizePage() {
         title: `优化 ${new Date().toLocaleString()}`,
         body: result,
       })
+      await queryClient.invalidateQueries({ queryKey: ['prompt-items'] })
       toast.success('已存入库（仍可继续优化）')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : '存库失败')
@@ -444,7 +498,7 @@ export function OptimizePage() {
       className="grid h-full min-h-0 content-start gap-5 overflow-y-auto min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_280px] min-[1100px]:grid-rows-[auto_minmax(0,1fr)] min-[1100px]:content-stretch min-[1100px]:gap-0 min-[1100px]:overflow-hidden"
       data-testid="prompt-optimize-page"
     >
-      <div className="order-1 mx-auto w-full max-w-[760px] px-5 pt-8 min-[1100px]:order-none min-[1100px]:col-start-3 min-[1100px]:row-start-1 min-[1100px]:max-w-none min-[1100px]:overflow-y-auto min-[1100px]:bg-[#eaeaef] min-[1100px]:px-4 min-[1100px]:pt-6 dark:min-[1100px]:bg-black/35">
+      <div className="order-1 mx-auto w-full max-w-[760px] px-5 pt-8 min-[1100px]:order-none min-[1100px]:col-start-3 min-[1100px]:row-start-1 min-[1100px]:max-w-none min-[1100px]:overflow-y-auto min-[1100px]:px-4 min-[1100px]:pt-6">
         {!token ? (
           <div className="mb-6 min-[1100px]:mb-4">
             <p className="text-[13px] font-medium text-[#6e6e73] dark:text-[#a1a1a6]">Prompt</p>
@@ -456,7 +510,7 @@ export function OptimizePage() {
         <div className="min-w-0">
           <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em] min-[1100px]:text-[22px]">优化 Prompt</h2>
           <p className="mt-1 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">
-            默认用 Smart 把原意说清楚；需要特定结构时再选命名框架
+            默认把原意说清楚；需要特定结构时再选下面的方式
           </p>
         </div>
         {!token ? (
@@ -490,6 +544,7 @@ export function OptimizePage() {
             className={cn(field, 'min-h-[8rem] flex-1 resize-none py-2')}
             value={source}
             onChange={(e) => setSource(e.target.value)}
+            data-swarm-target=""
             aria-label="原始 Prompt"
             placeholder="粘贴或输入待优化的 Prompt…"
           />
@@ -514,7 +569,7 @@ export function OptimizePage() {
 
         </section>
 
-        <div className="order-2 mx-auto w-full max-w-[760px] space-y-4 px-5 min-[1100px]:order-none min-[1100px]:col-start-3 min-[1100px]:row-start-2 min-[1100px]:max-w-none min-[1100px]:overflow-y-auto min-[1100px]:bg-[#eaeaef] min-[1100px]:px-4 min-[1100px]:pb-6 dark:min-[1100px]:bg-black/35">
+        <div className="order-2 mx-auto w-full max-w-[760px] space-y-4 px-5 min-[1100px]:order-none min-[1100px]:col-start-3 min-[1100px]:row-start-2 min-[1100px]:max-w-none min-[1100px]:overflow-y-auto min-[1100px]:px-4 min-[1100px]:pb-6">
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">优化方式</p>
             <div className="flex flex-wrap gap-1.5" role="group" aria-label="优化方式">
@@ -529,7 +584,7 @@ export function OptimizePage() {
                 aria-pressed={mode === 'smart'}
                 onClick={() => setMode('smart')}
               >
-                Smart
+                说清楚
               </button>
               {OPTIMIZE_FRAMEWORKS.map((item) => {
                 const selected = mode === 'framework' && framework === item.id
@@ -557,7 +612,7 @@ export function OptimizePage() {
             </div>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {mode === 'smart'
-                ? 'Smart 保留原意，让表达更清楚、完整、好执行。需要特定变化时再加一句补充目标。'
+                ? '保留原意，让表达更清楚、完整、好执行。需要特定变化时再加一句补充目标。'
                 : frameworkMeta?.description}
             </p>
           </div>
@@ -566,8 +621,11 @@ export function OptimizePage() {
             <div className="shrink-0 space-y-2" data-testid="extra-goal-field">
               <label className="block text-sm">
                 <span className="mb-1.5 block text-muted-foreground">补充目标（可选）</span>
-                <input
-                  className={cn(field, 'h-9')}
+                <textarea
+                  className={cn(field, 'min-h-[8.5rem] resize-y py-2 leading-6')}
+                  rows={5}
+                  data-swarm-target=""
+                  aria-label="补充目标"
                   value={extraGoal}
                   onChange={(e) => setExtraGoal(e.target.value)}
                   placeholder="例如：更短、更正式"
@@ -627,8 +685,8 @@ export function OptimizePage() {
                 className="text-xs text-muted-foreground tabular-nums"
                 aria-live="polite"
               >
-                {countChars(result)} 字
-                {streaming ? (streamHint ? ` · ${streamHint}` : ' · 流式输出中') : ''}
+                {answerStarted ? `${countChars(result)} 字` : '正在读取模型'}
+                {streaming && answerStarted ? ' · 流式输出中' : ''}
               </span>
             </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -709,29 +767,35 @@ export function OptimizePage() {
           ) : null}
 
           <div className="relative flex min-h-[8rem] flex-1 flex-col lg:min-h-0">
-            {streaming && !result ? (
+            {streaming && !answerStarted ? (
               <div
                 data-testid="optimize-result-loading"
-                className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border bg-muted/30 px-4"
+                className="absolute inset-0 z-10 flex flex-col gap-3 overflow-hidden rounded-md border border-dashed border-border bg-[#f5f5f7] p-4 dark:bg-[#1c1c1e]"
                 role="status"
                 aria-live="polite"
                 aria-busy="true"
               >
-                <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
-                <div className="space-y-1 text-center">
-                  <p className="text-sm font-medium text-foreground">
-                    {streamHint || '正在生成优化结果…'}
-                  </p>
-                  <p className="text-xs text-muted-foreground">模型较慢时会在此等待，首字出现后开始流式显示</p>
+                <LatticeLoader
+                  status={error ? 'error' : 'working'}
+                  label={streamHint || '生成中'}
+                  doneLabel="完成"
+                  errorLabel="失败"
+                  pattern="orbit"
+                  shape="round"
+                  showTimer
+                />
+                <pre
+                  ref={prepBoxRef}
+                  className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words font-sans text-sm leading-6 text-muted-foreground"
+                >
+                  {prepText}
+                </pre>
+                <div className="flex shrink-0 items-center justify-between gap-3">
+                  <p className="text-xs text-muted-foreground">思考结束后会清空这里，再开始流式显示优化结果</p>
+                  <button type="button" className={btnGhost} onClick={stopStreaming}>
+                    停止
+                  </button>
                 </div>
-                <div className="flex w-40 items-center gap-1" aria-hidden="true">
-                  <span className="h-1.5 flex-1 animate-pulse rounded-full bg-primary/70" />
-                  <span className="h-1.5 flex-1 animate-pulse rounded-full bg-primary/50 [animation-delay:150ms]" />
-                  <span className="h-1.5 flex-1 animate-pulse rounded-full bg-primary/30 [animation-delay:300ms]" />
-                </div>
-                <button type="button" className={btnGhost} onClick={stopStreaming}>
-                  停止
-                </button>
               </div>
             ) : null}
             {viewMode === 'preview' ? (
@@ -746,11 +810,8 @@ export function OptimizePage() {
                 value={result}
                 onChange={(e) => updateResult(e.target.value)}
                 readOnly={streaming}
-                placeholder={
-                  streaming
-                    ? streamHint || '模型输出中…'
-                    : '运行优化后，结果将在此流式显示并可编辑'
-                }
+                data-swarm-target=""
+                placeholder={streaming ? '' : '运行优化后，结果将在此流式显示并可编辑'}
                 aria-label="优化结果"
               />
             )}
@@ -817,6 +878,7 @@ export function OptimizePage() {
             <input
               className={cn(field, 'h-9 min-w-0 flex-1')}
               placeholder="迭代指令，例如：语气更正式"
+              data-swarm-target=""
               aria-label="迭代指令"
               value={instruction}
               onChange={(e) => setInstruction(e.target.value)}
@@ -923,6 +985,7 @@ export function OptimizePage() {
                 <input
                   className={cn(field, 'h-9 min-w-0 flex-1')}
                   placeholder="测试用户消息"
+                  data-swarm-target=""
                   aria-label="双测用户消息"
                   value={testMessage}
                   onChange={(e) => setTestMessage(e.target.value)}

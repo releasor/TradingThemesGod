@@ -87,8 +87,8 @@ describe('OptimizePage UX', () => {
     renderPage()
 
     expect(screen.getAllByRole('button', { name: '更短' }).length).toBeGreaterThanOrEqual(1)
-    await user.click(screen.getByRole('button', { name: 'CRISPE' }))
-    expect(screen.getByText(/Capacity\/Role|明确角色/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '角色约束' }))
+    expect(screen.getByText(/明确角色/)).toBeInTheDocument()
     expect(screen.queryByTestId('extra-goal-field')).not.toBeInTheDocument()
   })
 
@@ -123,9 +123,9 @@ describe('OptimizePage UX', () => {
   it('hides extra goal chips when a named framework is selected', async () => {
     const user = userEvent.setup()
     renderPage()
-    await user.click(screen.getByRole('button', { name: 'CO-STAR' }))
+    await user.click(screen.getByRole('button', { name: '对外文案' }))
     expect(screen.queryByTestId('extra-goal-field')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Smart' }))
+    await user.click(screen.getByRole('button', { name: '说清楚' }))
     expect(screen.getByTestId('extra-goal-field')).toBeInTheDocument()
   })
 
