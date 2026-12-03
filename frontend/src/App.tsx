@@ -9,6 +9,7 @@ import { onApiError } from '@/api/client'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { GlobalKeyboardShortcuts } from '@/components/GlobalKeyboardShortcuts'
+import { GlobalSwarm } from '@/components/SwarmCursor/SwarmCursor'
 import { AccountSettings } from '@/features/settings/AccountSettings'
 import { ModelSettings } from '@/features/settings/ModelSettings'
 import { ShortcutsSettings } from '@/features/settings/ShortcutsSettings'
@@ -122,6 +123,7 @@ function App() {
         <Router>
           <ScrollToTop />
           <GlobalKeyboardShortcuts />
+          <GlobalSwarm />
           <div className="relative z-10 min-h-screen">
             <Suspense fallback={<PageSkeleton />}>
               <Routes>
