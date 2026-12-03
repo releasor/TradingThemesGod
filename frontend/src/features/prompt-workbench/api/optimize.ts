@@ -7,6 +7,7 @@ export const LLM_TIMEOUT_MS = 180_000
 export type StreamEvent =
   | { type: 'start' }
   | { type: 'status'; message: string }
+  | { type: 'thinking'; text: string }
   | { type: 'delta'; text: string }
   | { type: 'done'; result: string; run_id: number | null }
   | { type: 'persisted'; run_id: number }
@@ -136,7 +137,7 @@ function authHeaders(): HeadersInit {
   return headers
 }
 
-async function fetchStream(
+export async function fetchStream(
   path: string,
   body: unknown,
   onEvent: (event: StreamEvent) => void,

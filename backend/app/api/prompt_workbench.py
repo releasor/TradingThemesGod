@@ -277,3 +277,18 @@ async def send_chat_message(
     current_user: User = Depends(get_current_user),
 ):
     return await _chat(db, current_user).send_message(session_id, payload)
+
+
+@router.post("/chat/sessions/{session_id}/messages/stream")
+async def send_chat_message_stream(
+    session_id: int,
+    payload: ChatMessageCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = _chat(db, current_user)
+    return StreamingResponse(
+        _sse_event_gen(service.send_message_stream(session_id, payload)),
+        media_type="text/event-stream",
+        headers=_sse_headers(),
+    )

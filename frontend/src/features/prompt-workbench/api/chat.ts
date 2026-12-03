@@ -1,4 +1,5 @@
 import { apiClient } from '@/api/client'
+import { fetchStream, type StreamEvent } from '@/features/prompt-workbench/api/optimize'
 
 export interface ChatSession {
   id: number
@@ -59,4 +60,18 @@ export async function sendChatMessage(
     { timeout: 180_000 }
   )
   return data
+}
+
+export async function sendChatMessageStream(
+  sessionId: number,
+  input: { content: string; provider_id?: number | null },
+  onEvent: (event: StreamEvent) => void,
+  signal?: AbortSignal
+): Promise<void> {
+  await fetchStream(
+    `/prompt/chat/sessions/${sessionId}/messages/stream`,
+    input,
+    onEvent,
+    signal
+  )
 }
