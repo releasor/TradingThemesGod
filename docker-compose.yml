@@ -37,6 +37,7 @@ services:
       # 优先用固定 Fernet key；未设置时落到持久卷文件，避免重建容器后模型凭据无法解密
       MODEL_SECRET_KEY: ${MODEL_SECRET_KEY:-}
       MODEL_SECRET_KEY_FILE: /data/model-secret.key
+      DEEPSEEK_OFFICIAL_API_KEY: ${DEEPSEEK_OFFICIAL_API_KEY:-}
     volumes:
       - backend_secrets:/data
     ports:

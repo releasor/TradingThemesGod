@@ -65,6 +65,9 @@ class Settings(BaseSettings):
     TUSHARE_THS_INDEX_EXCHANGE: str = "A"
     TUSHARE_MAX_RETRIES: int = 3
 
+    # DeepSeek 官方接入。密钥只从环境变量读取，不写入前端。
+    DEEPSEEK_OFFICIAL_API_KEY: str = ""
+
     # JWT 认证
     JWT_SECRET: str = "change-me-in-production"
     JWT_EXPIRE_DAYS: int = 7

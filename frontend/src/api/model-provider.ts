@@ -17,6 +17,7 @@ export interface ModelProvider {
   max_tokens: number
   enabled: boolean
   is_default: boolean
+  locked?: boolean
 }
 
 export interface ModelProviderInput {

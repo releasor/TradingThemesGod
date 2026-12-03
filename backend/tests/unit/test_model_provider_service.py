@@ -78,6 +78,76 @@ def test_list_tolerates_undecryptable_custom_headers(tmp_path):
     assert response.custom_header_names == []
     assert response.api_key == "sk-demo"
     assert response.has_api_key is True
+    assert response.locked is False
+
+
+def test_locked_official_provider_hides_api_key(tmp_path):
+    from types import SimpleNamespace
+    from datetime import datetime, timezone
+
+    from app.services.model_provider import ModelProviderService
+
+    current = SecretStore(key_file=tmp_path / "current.key")
+    item = SimpleNamespace(
+        id=2,
+        user_id=1,
+        name="DeepSeek 官方",
+        protocol="openai_compatible",
+        base_url="https://api.deepseek.com",
+        model="deepseek-flash",
+        api_key_encrypted=current.encrypt("sk-secret"),
+        custom_headers_encrypted=current.encrypt("{}"),
+        timeout_seconds=120,
+        temperature=0.1,
+        max_tokens=8192,
+        enabled=True,
+        is_default=True,
+        metadata_json={"locked": True, "system": "deepseek_official"},
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+    )
+
+    response = ModelProviderService(session=None, user_id=1, secrets=current)._response(item)
+
+    assert response.locked is True
+    assert response.api_key == ""
+    assert response.has_api_key is True
+    assert response.model == "deepseek-flash"
+    assert response.locked is False
+
+
+def test_locked_official_provider_hides_api_key(tmp_path):
+    from types import SimpleNamespace
+    from datetime import datetime, timezone
+
+    from app.services.model_provider import ModelProviderService
+
+    current = SecretStore(key_file=tmp_path / "current.key")
+    item = SimpleNamespace(
+        id=2,
+        user_id=1,
+        name="DeepSeek 官方",
+        protocol="openai_compatible",
+        base_url="https://api.deepseek.com",
+        model="deepseek-flash",
+        api_key_encrypted=current.encrypt("sk-official"),
+        custom_headers_encrypted=current.encrypt("{}"),
+        timeout_seconds=120,
+        temperature=0.1,
+        max_tokens=8192,
+        enabled=True,
+        is_default=True,
+        metadata_json={"locked": True, "system": "deepseek_official"},
+        created_at=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc),
+    )
+
+    response = ModelProviderService(session=None, user_id=1, secrets=current)._response(item)
+
+    assert response.locked is True
+    assert response.api_key == ""
+    assert response.has_api_key is True
+    assert response.model == "deepseek-flash"
 
 
 def test_adapter_maps_undecryptable_api_key_to_http_409(tmp_path):

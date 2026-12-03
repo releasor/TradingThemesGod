@@ -28,11 +28,11 @@ export const PROVIDER_PRESETS: ProviderPreset[] = [
   {
     id: 'deepseek',
     label: 'DeepSeek',
-    hint: '深度求索官方',
+    hint: '深度求索官方，默认 V4.1 Flash',
     group: 'domestic',
     protocol: 'openai_compatible',
     base_url: 'https://api.deepseek.com',
-    model: 'deepseek-chat',
+    model: 'deepseek-flash',
     defaultName: 'DeepSeek',
   },
   {

@@ -4,16 +4,23 @@ from __future__ import annotations
 
 import json
 import time
+from decimal import Decimal
 
 import httpx
 from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import get_settings
 from app.integrations.llm.factory import build_llm_adapter
 from app.models.model_provider import ModelProvider
 from app.schemas.model_provider import ModelProviderResponse, ModelProviderUpsert
 from app.services.secret_store import SecretStore
+
+OFFICIAL_DEEPSEEK_SYSTEM = "deepseek_official"
+OFFICIAL_DEEPSEEK_NAME = "DeepSeek 官方"
+OFFICIAL_DEEPSEEK_BASE_URL = "https://api.deepseek.com"
+OFFICIAL_DEEPSEEK_MODEL = "deepseek-flash"
 
 
 def model_http_error_message(exc: httpx.HTTPError) -> str:
@@ -43,6 +50,16 @@ def model_http_error_message(exc: httpx.HTTPError) -> str:
 
     message = f"模型服务返回 {response.status_code}"
     return f"{message}：{detail[:240]}" if detail else message
+
+
+def provider_metadata(item: ModelProvider) -> dict:
+    raw = getattr(item, "metadata_json", None) or {}
+    return raw if isinstance(raw, dict) else {}
+
+
+def is_locked_provider(item: ModelProvider) -> bool:
+    meta = provider_metadata(item)
+    return bool(meta.get("locked")) or meta.get("system") == OFFICIAL_DEEPSEEK_SYSTEM
 
 
 def _value_error_detail(message: str) -> str:
@@ -79,13 +96,14 @@ class ModelProviderService:
     def _response(self, item: ModelProvider) -> ModelProviderResponse:
         headers = self._decrypt_headers(item, required=False)
         api_key = self._decrypt_api_key(item)
+        locked = is_locked_provider(item)
         return ModelProviderResponse(
             id=item.id,
             name=item.name,
             protocol=item.protocol,
             base_url=item.base_url,
             model=item.model,
-            api_key=api_key,
+            api_key="" if locked else api_key,
             has_api_key=bool(api_key),
             custom_headers=headers,
             custom_header_names=sorted(headers),
@@ -94,6 +112,7 @@ class ModelProviderService:
             max_tokens=item.max_tokens,
             enabled=item.enabled,
             is_default=item.is_default,
+            locked=locked,
             created_at=item.created_at,
             updated_at=item.updated_at,
         )
@@ -110,12 +129,70 @@ class ModelProviderService:
         return json.loads(raw) if raw else {}
 
     async def list(self) -> list[ModelProviderResponse]:
+        await self._ensure_official_deepseek()
         result = await self.session.execute(
             select(ModelProvider)
             .where(ModelProvider.user_id == self.user_id)
             .order_by(ModelProvider.is_default.desc(), ModelProvider.id)
         )
         return [self._response(item) for item in result.scalars()]
+
+    async def _ensure_official_deepseek(self) -> None:
+        key = (get_settings().DEEPSEEK_OFFICIAL_API_KEY or "").strip()
+        if not key:
+            return
+        result = await self.session.execute(
+            select(ModelProvider)
+            .where(ModelProvider.user_id == self.user_id)
+            .order_by(ModelProvider.id)
+        )
+        rows = list(result.scalars())
+        official = next((row for row in rows if is_locked_provider(row)), None)
+        changed = official is None
+        if official is None:
+            official = ModelProvider(
+                user_id=self.user_id,
+                name=OFFICIAL_DEEPSEEK_NAME,
+                protocol="openai_compatible",
+                base_url=OFFICIAL_DEEPSEEK_BASE_URL,
+                model=OFFICIAL_DEEPSEEK_MODEL,
+                api_key_encrypted="",
+                custom_headers_encrypted=self.secrets.encrypt("{}"),
+                timeout_seconds=120,
+                temperature=Decimal("0.10"),
+                max_tokens=8192,
+                enabled=True,
+                is_default=not any(row.is_default for row in rows),
+                metadata_json={"locked": True, "system": OFFICIAL_DEEPSEEK_SYSTEM},
+            )
+            self.session.add(official)
+        desired = {
+            "name": OFFICIAL_DEEPSEEK_NAME,
+            "protocol": "openai_compatible",
+            "base_url": OFFICIAL_DEEPSEEK_BASE_URL,
+            "model": OFFICIAL_DEEPSEEK_MODEL,
+            "timeout_seconds": 120,
+            "max_tokens": 8192,
+            "enabled": True,
+        }
+        for field, value in desired.items():
+            if getattr(official, field) != value:
+                setattr(official, field, value)
+                changed = True
+        if Decimal(str(official.temperature)) != Decimal("0.10"):
+            official.temperature = Decimal("0.10")
+            changed = True
+        if provider_metadata(official) != {"locked": True, "system": OFFICIAL_DEEPSEEK_SYSTEM}:
+            official.metadata_json = {"locked": True, "system": OFFICIAL_DEEPSEEK_SYSTEM}
+            changed = True
+        if self._decrypt_api_key(official) != key:
+            official.api_key_encrypted = self.secrets.encrypt(key)
+            changed = True
+        if not official.custom_headers_encrypted:
+            official.custom_headers_encrypted = self.secrets.encrypt("{}")
+            changed = True
+        if changed:
+            await self.session.commit()
 
     async def _get_owned(self, provider_id: int) -> ModelProvider:
         item = await self.session.get(ModelProvider, provider_id)
@@ -127,6 +204,8 @@ class ModelProviderService:
         self, payload: ModelProviderUpsert, provider_id: int | None = None
     ) -> ModelProviderResponse:
         item = await self._get_owned(provider_id) if provider_id else None
+        if item is not None and is_locked_provider(item):
+            raise HTTPException(409, "DeepSeek 官方接入不可修改")
         item = item or ModelProvider(user_id=self.user_id)
         if payload.is_default:
             await self.session.execute(
@@ -159,10 +238,13 @@ class ModelProviderService:
 
     async def delete(self, provider_id: int) -> None:
         item = await self._get_owned(provider_id)
+        if is_locked_provider(item):
+            raise HTTPException(409, "DeepSeek 官方接入不可删除")
         await self.session.delete(item)
         await self.session.commit()
 
     async def get_default(self) -> ModelProvider:
+        await self._ensure_official_deepseek()
         item = await self.session.scalar(
             select(ModelProvider).where(
                 ModelProvider.user_id == self.user_id,

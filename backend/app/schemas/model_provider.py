@@ -37,6 +37,7 @@ class ModelProviderResponse(BaseModel):
     max_tokens: int
     enabled: bool
     is_default: bool
+    locked: bool = False
     created_at: datetime
     updated_at: datetime
 
