@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
+
+import LatticeLoader from '@/components/react-bits/LatticeLoader/LatticeLoader'
 
 import { useToastContext } from '@/App'
 import {
@@ -18,6 +21,7 @@ import { btnGhost, btnPrimary, field, segment, segmentItem } from '@/features/pr
 export function DesignPage() {
   const toast = useToastContext()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const providerId = usePromptModelSelection((s) => s.providerId)
   const [goal, setGoal] = useState('')
   const [notes, setNotes] = useState('')
@@ -136,10 +140,10 @@ export function DesignPage() {
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col overflow-y-auto min-[1100px]:flex-row-reverse min-[1100px]:overflow-hidden"
+      className="flex h-full min-h-0 flex-col overflow-y-auto min-[1100px]:flex-row min-[1100px]:overflow-hidden"
       data-testid="prompt-design-page"
     >
-      <aside className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-5 py-8 min-[1100px]:w-[300px] min-[1100px]:max-w-none min-[1100px]:shrink-0 min-[1100px]:overflow-y-auto min-[1100px]:bg-[#eaeaef] min-[1100px]:px-4 min-[1100px]:py-6 dark:min-[1100px]:bg-black/35">
+      <aside className="mx-auto flex w-full max-w-[760px] flex-col gap-4 px-5 py-8 min-[1100px]:w-[300px] min-[1100px]:max-w-none min-[1100px]:shrink-0 min-[1100px]:overflow-y-auto min-[1100px]:px-4 min-[1100px]:py-6">
         <div>
           <h2 className="text-[28px] font-semibold leading-tight tracking-[-0.022em] min-[1100px]:text-[22px]">设计 Prompt</h2>
           <p className="mt-1 text-[15px] text-[#6e6e73] dark:text-[#a1a1a6]">根据目标写出可复用 Prompt（流式生成）</p>
@@ -152,6 +156,7 @@ export function DesignPage() {
               className={cn(field, 'min-h-[6rem] flex-1 resize-none py-2')}
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
+              data-swarm-target=""
               aria-label="设计目标"
             />
           </label>
@@ -162,6 +167,7 @@ export function DesignPage() {
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="受众、语气、输出格式…"
+              data-swarm-target=""
               aria-label="补充约束"
             />
           </label>
@@ -228,8 +234,15 @@ export function DesignPage() {
                 className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border bg-muted/30"
                 role="status"
               >
-                <Loader2 className="h-7 w-7 animate-spin text-primary" />
-                <p className="text-sm">{streamHint || '正在生成…'}</p>
+                <LatticeLoader
+                  status="working"
+                  label={streamHint || '生成中'}
+                  doneLabel="完成"
+                  errorLabel="失败"
+                  pattern="orbit"
+                  shape="round"
+                  showTimer
+                />
                 <button type="button" className={btnGhost} onClick={stopStreaming}>
                   停止
                 </button>
@@ -247,6 +260,7 @@ export function DesignPage() {
                 value={result}
                 onChange={(e) => setResult(e.target.value)}
                 readOnly={streaming}
+                data-swarm-target=""
                 placeholder="生成结果将流式显示在这里，可直接编辑"
                 aria-label="生成结果"
               />
@@ -278,6 +292,7 @@ export function DesignPage() {
                     title: `设计 ${new Date().toLocaleString()}`,
                     body: result,
                   })
+                  await queryClient.invalidateQueries({ queryKey: ['prompt-items'] })
                   toast.success('已存入库（仍可继续编辑）')
                 } catch (err) {
                   toast.error(err instanceof Error ? err.message : '存库失败')
