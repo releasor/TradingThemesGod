@@ -6,12 +6,35 @@ import json
 
 import httpx
 
+_STREAM_CLIENTS: dict[str, httpx.AsyncClient] = {}
+
+
+def shared_stream_client(http_timeout: httpx.Timeout) -> httpx.AsyncClient:
+    """复用长连接，避免每次流式请求都重新握手。"""
+    key = f"{http_timeout.connect}|{http_timeout.read}|{http_timeout.write}|{http_timeout.pool}"
+    client = _STREAM_CLIENTS.get(key)
+    if client is None or client.is_closed:
+        client = httpx.AsyncClient(
+            timeout=http_timeout,
+            limits=httpx.Limits(max_connections=50, max_keepalive_connections=20),
+        )
+        _STREAM_CLIENTS[key] = client
+    return client
+
 
 @dataclass(slots=True)
 class LLMRequest:
     url: str
     headers: dict[str, str]
     json: dict[str, Any]
+
+
+@dataclass(slots=True)
+class StreamChunk:
+    """流式片段。content 才是最终正文，thinking / status 只用于加载过程。"""
+
+    kind: str
+    text: str
 
 
 @dataclass(slots=True)
@@ -92,7 +115,7 @@ class BaseLLMAdapter:
         reasoning: bool = True,
         timeout_seconds: int | None = None,
     ):
-        """Yield text deltas. Default: one-shot complete as a single chunk."""
+        """Yield stream chunks. Default: one-shot complete as a single content chunk."""
         text = await self.complete(
             system,
             user,
@@ -101,7 +124,7 @@ class BaseLLMAdapter:
             timeout_seconds=timeout_seconds,
         )
         if text:
-            yield text
+            yield StreamChunk("content", text)
 
     async def complete_detailed(
         self,

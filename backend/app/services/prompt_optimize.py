@@ -20,6 +20,7 @@ from app.schemas.prompt_workbench import (
     TextResult,
 )
 from sqlalchemy import select
+from app.integrations.llm.base import StreamChunk
 from app.services.prompt_llm import PromptLLMService
 from app.services.prompt_templates import (
     FRAMEWORKS,
@@ -35,6 +36,91 @@ from app.services.prompt_templates import (
 
 
 _EMPTY_STREAM_RESULT_MSG = "模型返回了空内容，请更换模型或重试"
+_THINK_OPEN = ("<think>", "<thinking>")
+_THINK_CLOSE = {"<think>": "</think>", "<thinking>": "</thinking>"}
+
+
+def _tag_prefix_len(text: str, tags: tuple[str, ...]) -> int:
+    lower = text.lower()
+    best = 0
+    for tag in tags:
+        limit = min(len(lower), len(tag) - 1)
+        for size in range(limit, 0, -1):
+            if lower.endswith(tag[:size]):
+                best = max(best, size)
+                break
+    return best
+
+
+class _ThinkSplit:
+    """把正文里的 <think> 段拆成思考，避免写进最终 Prompt。"""
+
+    def __init__(self) -> None:
+        self._buf = ""
+        self._close: str | None = None
+
+    def feed(self, text: str) -> list[tuple[str, str]]:
+        self._buf += text
+        out: list[tuple[str, str]] = []
+        while True:
+            if self._close is None:
+                lower = self._buf.lower()
+                found: tuple[int, str] | None = None
+                for tag in _THINK_OPEN:
+                    idx = lower.find(tag)
+                    if idx >= 0 and (found is None or idx < found[0]):
+                        found = (idx, tag)
+                if found is None:
+                    hold = _tag_prefix_len(self._buf, _THINK_OPEN + tuple(_THINK_CLOSE.values()))
+                    emit = self._buf[:-hold] if hold else self._buf
+                    self._buf = self._buf[-hold:] if hold else ""
+                    if emit:
+                        out.append(("content", emit))
+                    break
+                idx, tag = found
+                if idx:
+                    out.append(("content", self._buf[:idx]))
+                self._buf = self._buf[idx + len(tag) :]
+                self._close = _THINK_CLOSE[tag]
+                continue
+            lower = self._buf.lower()
+            idx = lower.find(self._close)
+            if idx < 0:
+                hold = _tag_prefix_len(self._buf, (self._close,))
+                emit = self._buf[:-hold] if hold else self._buf
+                self._buf = self._buf[-hold:] if hold else ""
+                if emit:
+                    out.append(("thinking", emit))
+                break
+            if idx:
+                out.append(("thinking", self._buf[:idx]))
+            self._buf = self._buf[idx + len(self._close) :]
+            self._close = None
+            continue
+        return out
+
+    def flush(self) -> list[tuple[str, str]]:
+        if not self._buf:
+            return []
+        kind = "thinking" if self._close else "content"
+        text = self._buf
+        self._buf = ""
+        return [(kind, text)]
+
+
+def _piece_events(item: Any) -> list[tuple[str, str]]:
+    if isinstance(item, str):
+        if not item:
+            return [("status", "模型思考中，正文即将开始…")]
+        return [("content", item)]
+    if isinstance(item, StreamChunk):
+        if item.kind == "content":
+            return [("content", item.text)] if item.text else []
+        if item.kind == "thinking" and item.text:
+            return [("thinking", item.text)]
+        if item.kind == "status" and item.text:
+            return [("status", item.text)]
+    return []
 
 
 def _require_stream_result(result: str) -> str:
@@ -49,6 +135,50 @@ class PromptOptimizeService:
         self.session = session
         self.user_id = user_id
         self.llm = PromptLLMService(session, user_id)
+
+    async def _forward_model_stream(
+        self,
+        stream: AsyncIterator[Any],
+        parts: list[str],
+    ) -> AsyncIterator[dict[str, Any]]:
+        splitter = _ThinkSplit()
+        saw_thinking = False
+
+        def take(kind: str, text: str) -> list[dict[str, Any]]:
+            nonlocal saw_thinking
+            event = self._event_from_piece(kind, text, parts)
+            if event is None:
+                return []
+            if event["type"] == "thinking":
+                saw_thinking = True
+                return [event]
+            if event["type"] == "delta" and saw_thinking:
+                saw_thinking = False
+                return [{"type": "status", "message": "思考完成，开始输出"}, event]
+            return [event]
+
+        async for item in stream:
+            for kind, text in _piece_events(item):
+                pieces = splitter.feed(text) if kind == "content" else [(kind, text)]
+                for piece_kind, piece_text in pieces:
+                    for event in take(piece_kind, piece_text):
+                        yield event
+        for kind, text in splitter.flush():
+            for event in take(kind, text):
+                yield event
+
+    @staticmethod
+    def _event_from_piece(
+        kind: str, text: str, parts: list[str]
+    ) -> dict[str, Any] | None:
+        if kind == "status" and text:
+            return {"type": "status", "message": text}
+        if kind == "thinking" and text:
+            return {"type": "thinking", "text": text}
+        if kind == "content" and text:
+            parts.append(text)
+            return {"type": "delta", "text": text}
+        return None
 
     def _normalize_framework(self, payload: OptimizeRequest) -> str | None:
         framework = payload.framework
@@ -74,19 +204,15 @@ class PromptOptimizeService:
     ) -> AsyncIterator[dict[str, Any]]:
         yield {"type": "start"}
         parts: list[str] = []
-        status_sent = False
-        async for delta in self.llm.stream_completion(
-            build_design_system(),
-            build_design_user(payload.goal, payload.notes),
-            provider_id=payload.provider_id,
+        async for event in self._forward_model_stream(
+            self.llm.stream_completion(
+                build_design_system(),
+                build_design_user(payload.goal, payload.notes),
+                provider_id=payload.provider_id,
+            ),
+            parts,
         ):
-            if not delta:
-                if not status_sent:
-                    status_sent = True
-                    yield {"type": "status", "message": "模型思考中，正文即将开始…"}
-                continue
-            parts.append(delta)
-            yield {"type": "delta", "text": delta}
+            yield event
         result = _require_stream_result("".join(parts))
         yield {"type": "done", "result": result, "run_id": None}
 
@@ -112,23 +238,19 @@ class PromptOptimizeService:
         # 立刻通知前端已接通，避免首 token 前右侧长时间空白
         yield {"type": "start"}
         parts: list[str] = []
-        status_sent = False
-        async for delta in self.llm.stream_completion(
-            build_optimize_system(
-                mode=payload.mode,
-                framework=framework,
-                extra_goal=payload.extra_goal,
+        async for event in self._forward_model_stream(
+            self.llm.stream_completion(
+                build_optimize_system(
+                    mode=payload.mode,
+                    framework=framework,
+                    extra_goal=payload.extra_goal,
+                ),
+                build_optimize_user(payload.source),
+                provider_id=payload.provider_id,
             ),
-            build_optimize_user(payload.source),
-            provider_id=payload.provider_id,
+            parts,
         ):
-            if not delta:
-                if not status_sent:
-                    status_sent = True
-                    yield {"type": "status", "message": "模型思考中，正文即将开始…"}
-                continue
-            parts.append(delta)
-            yield {"type": "delta", "text": delta}
+            yield event
         result = _require_stream_result("".join(parts))
         yield {"type": "done", "result": result, "run_id": None}
         run_id = await self._persist_optimize(payload, framework, result)
@@ -169,19 +291,15 @@ class PromptOptimizeService:
     ) -> AsyncIterator[dict[str, Any]]:
         yield {"type": "start"}
         parts: list[str] = []
-        status_sent = False
-        async for delta in self.llm.stream_completion(
-            build_iterate_system(),
-            build_iterate_user(payload.current, payload.instruction),
-            provider_id=payload.provider_id,
+        async for event in self._forward_model_stream(
+            self.llm.stream_completion(
+                build_iterate_system(),
+                build_iterate_user(payload.current, payload.instruction),
+                provider_id=payload.provider_id,
+            ),
+            parts,
         ):
-            if not delta:
-                if not status_sent:
-                    status_sent = True
-                    yield {"type": "status", "message": "模型思考中，正文即将开始…"}
-                continue
-            parts.append(delta)
-            yield {"type": "delta", "text": delta}
+            yield event
         result = _require_stream_result("".join(parts))
         yield {"type": "done", "result": result, "run_id": payload.run_id}
         run_id = await self._persist_iterate(payload, result)

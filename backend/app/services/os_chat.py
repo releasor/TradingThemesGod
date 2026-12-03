@@ -18,7 +18,7 @@ from app.schemas.personal_os import (
 )
 from app.services.os_notes import OsNotesService
 from app.services.os_profile import OsProfileService
-from app.services.prompt_llm import PromptLLMService
+from app.services.prompt_llm import PromptLLMService, content_text
 
 
 def _build_system(profile: OsProfile, notes_text: str) -> str:
@@ -199,12 +199,16 @@ class OsChatService:
         yield {"type": "start"}
         yield {"type": "status", "message": "正在请求模型…"}
         parts: list[str] = []
+        hinted = False
         try:
-            async for delta in self.llm.stream_completion(
+            async for item in self.llm.stream_completion(
                 system, user_blob, provider_id=provider_id
             ):
-                if not delta:
-                    yield {"type": "status", "message": "模型思考中…"}
+                delta = content_text(item)
+                if delta is None:
+                    if not hinted and not parts:
+                        hinted = True
+                        yield {"type": "status", "message": "模型思考中…"}
                     continue
                 parts.append(delta)
                 yield {"type": "delta", "text": delta}

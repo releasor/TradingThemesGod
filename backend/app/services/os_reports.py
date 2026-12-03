@@ -17,7 +17,7 @@ from app.schemas.personal_os import (
 )
 from app.services.os_journal import OsJournalService
 from app.services.os_profile import OsProfileService
-from app.services.prompt_llm import PromptLLMService
+from app.services.prompt_llm import PromptLLMService, content_text
 
 
 def _format_entries(entries) -> str:
@@ -111,11 +111,15 @@ class OsReportsService:
             provider_id = (profile.model_prefs or {}).get("default_provider_id")
         yield {"type": "start"}
         parts: list[str] = []
-        async for delta in self.llm.stream_completion(
+        hinted = False
+        async for item in self.llm.stream_completion(
             system, user, provider_id=provider_id
         ):
-            if not delta:
-                yield {"type": "status", "message": "正在生成日报…"}
+            delta = content_text(item)
+            if delta is None:
+                if not hinted and not parts:
+                    hinted = True
+                    yield {"type": "status", "message": "正在生成日报…"}
                 continue
             parts.append(delta)
             yield {"type": "delta", "text": delta}

@@ -6,11 +6,20 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.integrations.llm.base import BaseLLMAdapter
+from app.integrations.llm.base import BaseLLMAdapter, StreamChunk
 from app.integrations.llm.factory import build_llm_adapter
 from app.models.model_provider import ModelProvider
 from app.services.secret_store import SecretStore
 
+
+
+def content_text(item: object) -> str | None:
+    """只取出最终正文。思考和状态不进入保存结果。"""
+    if isinstance(item, str):
+        return item or None
+    if isinstance(item, StreamChunk) and item.kind == "content" and item.text:
+        return item.text
+    return None
 
 
 def _llm_call_error_message(exc: Exception) -> str:

@@ -108,6 +108,29 @@ async def test_optimize_stream_yields_deltas_then_done():
 
 
 @pytest.mark.asyncio
+async def test_optimize_stream_keeps_thinking_out_of_result():
+    session = AsyncMock()
+
+    async def fake_stream(*_a, **_k):
+        yield "<think>先看约束"
+        yield "</think>优化后的提示"
+
+    svc = PromptOptimizeService(session, user_id=1)
+    with patch.object(svc.llm, "stream_completion", new=fake_stream):
+        events = [
+            e
+            async for e in svc.optimize_stream(
+                OptimizeRequest(source="原始", mode="smart", persist=False)
+            )
+        ]
+    thinking = "".join(e["text"] for e in events if e["type"] == "thinking")
+    assert "先看约束" in thinking
+    done = next(e for e in events if e["type"] == "done")
+    assert done["result"] == "优化后的提示"
+    assert "先看约束" not in done["result"]
+
+
+@pytest.mark.asyncio
 async def test_iterate_stream_yields_done():
     session = AsyncMock()
 

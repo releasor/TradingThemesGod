@@ -5,21 +5,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from app.integrations.llm.base import BaseLLMAdapter, LLMRequest
-
-_HTTP_CLIENTS: dict[str, httpx.AsyncClient] = {}
-
-
-def _shared_stream_client(http_timeout: httpx.Timeout) -> httpx.AsyncClient:
-    key = f"{http_timeout.connect}|{http_timeout.read}|{http_timeout.write}|{http_timeout.pool}"
-    client = _HTTP_CLIENTS.get(key)
-    if client is None or client.is_closed:
-        client = httpx.AsyncClient(
-            timeout=http_timeout,
-            limits=httpx.Limits(max_connections=50, max_keepalive_connections=20),
-        )
-        _HTTP_CLIENTS[key] = client
-    return client
+from app.integrations.llm.base import BaseLLMAdapter, LLMRequest, StreamChunk, shared_stream_client
 
 
 # New API / 部分中转会拦截「短输入 + 低 max_tokens」类请求，当成心跳/蒸馏探测。
@@ -235,7 +221,7 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
         reasoning: bool = True,
         timeout_seconds: int | None = None,
     ):
-        """Stream token deltas via OpenAI-compatible SSE."""
+        """Stream status, thinking, and content separately."""
         import json
 
         self.last_stream_status: str | None = None
@@ -247,7 +233,7 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
         payload = {**request.json, "stream": True}
         timeout = timeout_seconds or self.timeout_seconds
         http_timeout = httpx.Timeout(timeout, connect=10.0)
-        client = _shared_stream_client(http_timeout)
+        client = shared_stream_client(http_timeout)
         async with client.stream(
                 "POST",
                 request.url,
@@ -259,13 +245,11 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
                         "utf-8", errors="replace"
                     )[:2000]
                     raise ValueError(f"模型 HTTP {response.status_code}: {raw_preview}")
+                yield StreamChunk("status", "模型已响应，正在读取输出…")
                 async for line in response.aiter_lines():
-                    if not line:
+                    if not line or not line.startswith("data:"):
                         continue
-                    if line.startswith("data:"):
-                        data = line[5:].strip()
-                    else:
-                        continue
+                    data = line[5:].strip()
                     if data == "[DONE]":
                         break
                     try:
@@ -284,15 +268,12 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
                     if isinstance(thinking, str) and thinking:
                         if not reasoning_hinted:
                             reasoning_hinted = True
-                            self.last_stream_status = "模型思考中，正文即将开始…"
-                            # reasoning=False（如 Prompt 工作台）：只发空 delta 触发前端状态提示
-                            if not reasoning:
-                                yield ""
-                        # 仅在显式开启 reasoning 时把思考过程流进正文
-                        if reasoning and not content_seen:
-                            yield thinking
+                            self.last_stream_status = "模型思考中…"
+                            yield StreamChunk("status", "模型思考中…")
+                        if reasoning or not content_seen:
+                            yield StreamChunk("thinking", thinking)
                     delta = delta_obj.get("content")
                     if isinstance(delta, str) and delta:
                         content_seen = True
                         self.last_stream_status = None
-                        yield delta
+                        yield StreamChunk("content", delta)
