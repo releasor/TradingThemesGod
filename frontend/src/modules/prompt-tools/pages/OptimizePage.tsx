@@ -19,6 +19,9 @@ import {
 } from '@/modules/prompt-tools/api/optimize'
 import { readFlowTarget } from '@/modules/prompt-tools/flowTarget'
 import { readOptimizeSession, writeOptimizeSession } from '@/modules/prompt-tools/stores/optimizeSession'
+import { PromptScopeGate } from '@/modules/prompt-tools/components/PromptScopeGate'
+import { PromptChangeNotes } from '@/modules/prompt-tools/components/PromptResultNotes'
+import { findPromptBlockers } from '@/modules/prompt-tools/domain/promptScope'
 import { GenerationSavePanel } from '@/modules/prompt-tools/components/GenerationSavePanel'
 import {
   EXTRA_GOAL_CHIPS,
@@ -80,6 +83,7 @@ export function OptimizePage() {
   const [smartOn, setSmartOn] = useState(kept?.smartOn ?? true)
   const [frameworks, setFrameworks] = useState<FrameworkId[]>(kept?.frameworks ?? [])
   const [extraGoal, setExtraGoal] = useState(kept?.extraGoal ?? '')
+  const [scopeDismissed, setScopeDismissed] = useState(false)
   const [result, setResult] = useState(kept?.result ?? '')
   const [runId, setRunId] = useState<number | null>(kept?.runId ?? null)
   const [versions, setVersions] = useState<VersionEntry[]>(kept?.versions ?? [])
@@ -235,6 +239,10 @@ export function OptimizePage() {
   }, [location.state])
 
   useEffect(() => {
+    setScopeDismissed(false)
+  }, [source])
+
+  useEffect(() => {
     return () => abortRef.current?.abort()
   }, [])
 
@@ -296,7 +304,7 @@ export function OptimizePage() {
     })
   }
 
-  async function runOptimize() {
+  async function runOptimize(confirmedExtra?: string) {
     if (!ensureReady()) return
     if (!source.trim()) {
       toast.warning('请先填写原始 Prompt')
@@ -321,7 +329,7 @@ export function OptimizePage() {
           source,
           mode: frameworks.length > 0 ? 'framework' : 'smart',
           framework: frameworks.length > 0 ? frameworks.join(',') : null,
-          extra_goal: extraGoal || null,
+          extra_goal: confirmedExtra ?? (extraGoal || null),
           provider_id: providerId,
           persist: true,
           flow_id: readFlowTarget()?.flowId ?? null,
@@ -744,11 +752,28 @@ export function OptimizePage() {
             </div>
           ) : null}
 
+          {!showingResult ? (
+            <PromptScopeGate
+              text={source}
+              dismissed={scopeDismissed}
+              onDismiss={() => {
+                setScopeDismissed(true)
+                void runOptimize()
+              }}
+              onConfirm={(answer) => {
+                const next = extraGoal.trim() ? `${extraGoal.trim()}；已确认：${answer}` : `已确认：${answer}`
+                setExtraGoal(next)
+                setScopeDismissed(true)
+                void runOptimize(next)
+              }}
+            />
+          ) : null}
+
           <div className="flex shrink-0 gap-2">
             <button
               type="button"
               className={cn(btnPrimary, 'flex-1')}
-              disabled={loading}
+              disabled={loading || (!showingResult && !scopeDismissed && findPromptBlockers(source).length > 0)}
               onClick={() => void (showingResult ? runIterate() : runOptimize())}
             >
               {streaming && lastAction?.kind === 'optimize' ? (
@@ -932,6 +957,13 @@ export function OptimizePage() {
               aria-label="优化结果"
             />
           </div>
+          {!streaming && result.trim() ? (
+            <PromptChangeNotes
+              source={source}
+              result={result}
+              onFillIterate={(text) => setInstruction((prev) => (prev.trim() ? `${prev.trim()}；${text}` : text))}
+            />
+          ) : null}
 
           {versions.length > 0 ? (
             <div className="min-h-0 shrink-0 space-y-2 border-t border-border pt-3">

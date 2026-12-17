@@ -11,6 +11,9 @@ import {
 } from '@/modules/prompt-tools/api/optimize'
 import { readFlowTarget } from '@/modules/prompt-tools/flowTarget'
 import { GenerationSavePanel } from '@/modules/prompt-tools/components/GenerationSavePanel'
+import { PromptScopeGate } from '@/modules/prompt-tools/components/PromptScopeGate'
+import { PromptDesignReview } from '@/modules/prompt-tools/components/PromptResultNotes'
+import { findPromptBlockers } from '@/modules/prompt-tools/domain/promptScope'
 import { usePromptModelSelection } from '@/modules/prompt-tools/stores/modelSelection'
 import { cn } from '@/lib/utils'
 import { btnGhost, btnPrimary, field } from '@/modules/prompt-tools/ui'
@@ -21,6 +24,7 @@ export function DesignPage() {
   const providerId = usePromptModelSelection((s) => s.providerId)
   const [goal, setGoal] = useState('')
   const [notes, setNotes] = useState('')
+  const [scopeDismissed, setScopeDismissed] = useState(false)
   const [result, setResult] = useState('')
   const [loading, setLoading] = useState(false)
   const [streaming, setStreaming] = useState(false)
@@ -88,7 +92,11 @@ export function DesignPage() {
     abortRef.current?.abort()
   }
 
-  async function run() {
+  useEffect(() => {
+    setScopeDismissed(false)
+  }, [goal])
+
+  async function run(confirmedNotes?: string) {
     if (!goal.trim()) {
       toast.warning('请填写设计目标')
       return
@@ -105,7 +113,7 @@ export function DesignPage() {
       const res = await designPromptStream(
         {
           goal,
-          notes: notes || undefined,
+          notes: (confirmedNotes ?? notes) || undefined,
           provider_id: providerId,
           flow_id: readFlowTarget()?.flowId ?? null,
           use_flow_context: true,
@@ -169,11 +177,25 @@ export function DesignPage() {
               aria-label="补充约束"
             />
           </label>
+          <PromptScopeGate
+            text={goal}
+            dismissed={scopeDismissed}
+            onDismiss={() => {
+              setScopeDismissed(true)
+              void run()
+            }}
+            onConfirm={(answer) => {
+              const next = notes.trim() ? `${notes.trim()}；已确认：${answer}` : `已确认：${answer}`
+              setNotes(next)
+              setScopeDismissed(true)
+              void run(next)
+            }}
+          />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               className={cn(btnPrimary, 'min-w-[8rem]')}
-              disabled={loading}
+              disabled={loading || (!scopeDismissed && findPromptBlockers(goal).length > 0)}
               onClick={() => void run()}
             >
               {streaming ? (
@@ -227,6 +249,14 @@ export function DesignPage() {
               aria-label="生成结果"
             />
           </div>
+          {!streaming && result.trim() ? (
+            <PromptDesignReview
+              goal={goal}
+              notes={notes}
+              result={result}
+              onRemember={(text) => setNotes((prev) => (prev.trim() ? `${prev.trim()}；${text}` : text))}
+            />
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
