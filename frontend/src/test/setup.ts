@@ -1,5 +1,12 @@
 import '@testing-library/jest-dom'
-import { vi } from 'vitest'
+import { beforeEach, vi } from 'vitest'
+
+import { applyPreference } from '@/i18n/locale'
+
+beforeEach(() => {
+  localStorage.setItem('locale', 'zh')
+  applyPreference('zh')
+})
 
 vi.mock('gsap', () => {
   const timeline = {
