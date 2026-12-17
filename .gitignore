@@ -95,3 +95,6 @@ logs/
 # Database
 *.db
 *.sqlite
+
+# Local deploy credentials
+.cursor/deploy.local.env

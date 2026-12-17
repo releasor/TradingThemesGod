@@ -1,0 +1,26 @@
+---
+description: 改完可运行的代码后自动部署到云服务器
+alwaysApply: true
+---
+
+# 改完自动部署
+
+完成会影响线上行为的代码修改后，在同一轮里部署，并在回复里说明已部署和线上资源名。只提问、只改文档、或改动没有运行效果时不部署。
+
+## 连接
+
+- 主机、用户、远程目录、密码在 `.cursor/deploy.local.env`（已 gitignore）。只在部署脚本进程里读取。禁止把密码写进规则、命令行或其他仓库文件，禁止在输出、日志、提交里出现密码。不要用 Read 把该文件读进对话。
+- 密钥登录不可用：`look_for_keys=False`，`allow_agent=False`。
+- 解释器：`C:\Users\81097\AppData\Local\Programs\Python\Python312\python.exe`。部署脚本只放 `%TEMP%`，用完删除。
+- PowerShell 用 `;` 连接命令。
+
+## 发布
+
+- 只改 `frontend/`：打包 `frontend`（排除 `node_modules`、`dist`、`.git`、`.env*`），解压到 `/root/TradingThemes`，然后 `docker compose -f /root/TradingThemes/docker-compose.yml up -d --build --no-deps frontend`。
+- 改了 `backend/`：同样打包 `backend`（排除 `.venv`、`__pycache__`、`.pytest_cache`、`.env*`），`up -d --build --no-deps backend`。前端也改了就再发前端。
+- 不要重建 `db`，不要覆盖服务器上的 `.env`。
+- 新的前端依赖必须更新 `frontend/pnpm-lock.yaml`。
+
+## 核对
+
+公网 HTTPS 从本机常失败。用 SSH 在服务器上 `curl -fsS http://127.0.0.1:8081/`，确认新的 `assets/index-*.js`。前端容器映射 `8081:80`。
