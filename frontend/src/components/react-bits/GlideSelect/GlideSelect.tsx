@@ -2,6 +2,8 @@ import React, { useEffect, useId, useLayoutEffect, useRef, useState, type CSSPro
 import { HugeiconsIcon } from '@hugeicons/react';
 import { ArrowDown01Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 
+import { FloatingGlass } from '@/components/react-bits/GlassSurface/FloatingGlass'
+
 import './GlideSelect.css';
 
 export interface GlideSelectOption {
@@ -311,7 +313,8 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
         </span>
       </button>
       {phase !== 'closed' ? (
-        <div ref={menuRef} className="glide-select__menu" data-state="open" data-side={side} data-align={align}>
+        <div ref={menuRef} className="glide-select__menu glide-select__menu--glass" data-state="open" data-side={side} data-align={align}>
+          <FloatingGlass radius={12}>
           <div
             id={`${id}-list`}
             role="listbox"
@@ -346,6 +349,7 @@ const GlideSelect: React.FC<GlideSelectProps> = ({
               </div>
             ))}
           </div>
+          </FloatingGlass>
         </div>
       ) : null}
     </div>

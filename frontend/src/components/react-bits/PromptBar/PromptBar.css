@@ -145,7 +145,8 @@
   gap: 8px;
   padding: 12px;
   border-radius: var(--pb-radius);
-  background: var(--pb-bg);
+  border: 1px solid color-mix(in srgb, var(--pb-ink) 16%, transparent);
+  background: transparent;
   cursor: text;
 }
 
