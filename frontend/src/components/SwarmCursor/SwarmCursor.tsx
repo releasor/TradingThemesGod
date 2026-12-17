@@ -210,7 +210,7 @@ export function SwarmCursor({
   trail = 0.6,
   wander = 0.5,
   depth = 0.7,
-  targets = 'a, button, [data-swarm-target]',
+  targets = '',
   idle = 'roam',
   clickEffect = 'burst',
   hideCursor = false,
@@ -1011,16 +1011,39 @@ function useLightCanvas() {
   return light
 }
 
-/** 铺在整个应用最底层，跟着指针流动。 */
+const DESKTOP_POINTER = '(min-width: 1024px)'
+
+function useDesktopPointer() {
+  const [desktop, setDesktop] = useState(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
+    return window.matchMedia(DESKTOP_POINTER).matches
+  })
+
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return
+    const media = window.matchMedia(DESKTOP_POINTER)
+    const sync = () => setDesktop(media.matches)
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [])
+
+  return desktop
+}
+
+/** 铺在整个应用最底层，跟着指针流动。手机端没有指针，不挂载。 */
 export function GlobalSwarm() {
   const lightMode = useLightCanvas()
+  const desktop = useDesktopPointer()
+  if (!desktop) return null
   return (
     <SwarmCursor
-      count={800}
+      count={400}
       size={2.6}
-      spread={90}
-      swirl={0.6}
-      clickEffect="burst"
+      spread={64}
+      swirl={0.3}
+      wander={0.2}
+      clickEffect="none"
       lightMode={lightMode}
       aria-hidden
       className="pointer-events-none"

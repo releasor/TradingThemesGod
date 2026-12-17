@@ -69,6 +69,9 @@ describe('ToastContainer', () => {
     ]
     render(<ToastContainer toasts={toasts} onClose={mockOnClose} />)
     fireEvent.click(screen.getByLabelText('关闭通知'))
+    act(() => {
+      vi.advanceTimersByTime(800)
+    })
     expect(mockOnClose).toHaveBeenCalledWith('1')
   })
 
@@ -88,7 +91,7 @@ describe('ToastContainer', () => {
       { id: '1', type: 'success', message: '操作成功', duration: 4000 },
     ]
     render(<ToastContainer toasts={toasts} onClose={mockOnClose} />)
-    const container = screen.getByRole('status')
+    const container = screen.getByRole('status', { name: '通知' })
     expect(container).toHaveAttribute('aria-live', 'polite')
   })
 })

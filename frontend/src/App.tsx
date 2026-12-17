@@ -9,44 +9,58 @@ import { onApiError } from '@/api/client'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { GlobalKeyboardShortcuts } from '@/components/GlobalKeyboardShortcuts'
-import { GlobalSwarm } from '@/components/SwarmCursor/SwarmCursor'
-import { AccountSettings } from '@/features/settings/AccountSettings'
-import { ModelSettings } from '@/features/settings/ModelSettings'
-import { ShortcutsSettings } from '@/features/settings/ShortcutsSettings'
+import { AccountSettings } from '@/modules/settings/AccountSettings'
+import { ModelSettings } from '@/modules/settings/ModelSettings'
+import { ShortcutsSettings } from '@/modules/settings/ShortcutsSettings'
 const LoginPage = lazy(() =>
-  import('@/features/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
+  import('@/modules/auth/LoginPage').then((m) => ({ default: m.LoginPage }))
 )
 const RegisterPage = lazy(() =>
-  import('@/features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
+  import('@/modules/auth/RegisterPage').then((m) => ({ default: m.RegisterPage }))
 )
 const PromptWorkbenchShell = lazy(() =>
-  import('@/features/prompt-workbench/PromptWorkbenchShell').then((m) => ({
+  import('@/modules/prompt-tools/PromptWorkbenchShell').then((m) => ({
     default: m.PromptWorkbenchShell,
   }))
 )
 const PromptDesignPage = lazy(() =>
-  import('@/features/prompt-workbench/pages/DesignPage').then((m) => ({
+  import('@/modules/prompt-tools/pages/DesignPage').then((m) => ({
     default: m.DesignPage,
   }))
 )
+const PromptVideoPage = lazy(() =>
+  import('@/modules/prompt-tools/pages/VideoPage').then((m) => ({
+    default: m.VideoPage,
+  }))
+)
 const PromptOptimizePage = lazy(() =>
-  import('@/features/prompt-workbench/pages/OptimizePage').then((m) => ({
+  import('@/modules/prompt-tools/pages/OptimizePage').then((m) => ({
     default: m.OptimizePage,
   }))
 )
+const PromptFlowsPage = lazy(() =>
+  import('@/modules/prompt-tools/pages/FlowsPage').then((m) => ({
+    default: m.FlowsPage,
+  }))
+)
 const PromptLibraryPage = lazy(() =>
-  import('@/features/prompt-workbench/pages/LibraryPage').then((m) => ({
+  import('@/modules/prompt-tools/pages/LibraryPage').then((m) => ({
     default: m.LibraryPage,
   }))
 )
 const PromptChatPage = lazy(() =>
-  import('@/features/prompt-workbench/pages/ChatPage').then((m) => ({
+  import('@/modules/prompt-tools/pages/ChatPage').then((m) => ({
     default: m.ChatPage,
   }))
 )
 const PromptHomePage = lazy(() =>
-  import('@/features/prompt-workbench/pages/HomePage').then((m) => ({
+  import('@/modules/prompt-tools/pages/HomePage').then((m) => ({
     default: m.HomePage,
+  }))
+)
+const SharedPromptPage = lazy(() =>
+  import('@/modules/prompt-tools/pages/SharedPromptPage').then((m) => ({
+    default: m.SharedPromptPage,
   }))
 )
 
@@ -123,7 +137,6 @@ function App() {
         <Router>
           <ScrollToTop />
           <GlobalKeyboardShortcuts />
-          <GlobalSwarm />
           <div className="relative z-10 min-h-screen">
             <Suspense fallback={<PageSkeleton />}>
               <Routes>
@@ -205,6 +218,14 @@ function App() {
                     }
                   />
                   <Route
+                    path="video"
+                    element={
+                      <ErrorBoundary>
+                        <PromptVideoPage />
+                      </ErrorBoundary>
+                    }
+                  />
+                  <Route
                     path="optimize"
                     element={
                       <ErrorBoundary>
@@ -213,10 +234,26 @@ function App() {
                     }
                   />
                   <Route
+                    path="flows"
+                    element={
+                      <ErrorBoundary>
+                        <PromptFlowsPage />
+                      </ErrorBoundary>
+                    }
+                  />
+                  <Route
                     path="library"
                     element={
                       <ErrorBoundary>
                         <PromptLibraryPage />
+                      </ErrorBoundary>
+                    }
+                  />
+                  <Route
+                    path="s/:token"
+                    element={
+                      <ErrorBoundary>
+                        <SharedPromptPage />
                       </ErrorBoundary>
                     }
                   />

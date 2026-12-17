@@ -4,8 +4,9 @@
  */
 
 import { useState, useCallback, useEffect, memo } from 'react'
-import { X, CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { CheckCircle, AlertCircle, AlertTriangle, Info } from 'lucide-react'
+
+import SwipeToast from '@/components/react-bits/SwipeToast/SwipeToast'
 
 /** Toast 类型 */
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
@@ -32,10 +33,22 @@ const TOAST_CONFIG: Record<ToastType, { icon: typeof CheckCircle; className: str
   info: { icon: Info, className: 'text-[#0066cc]' },
 }
 
+function useLightSurface() {
+  const [light, setLight] = useState(() => !document.documentElement.classList.contains('dark'))
+  useEffect(() => {
+    const sync = () => setLight(!document.documentElement.classList.contains('dark'))
+    const observer = new MutationObserver(sync)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+  return light
+}
+
 /** 单个 Toast 通知 */
 function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: string) => void }) {
   const config = TOAST_CONFIG[toast.type]
   const Icon = config.icon
+  const light = useLightSurface()
 
   useEffect(() => {
     const timer = setTimeout(() => onClose(toast.id), toast.duration)
@@ -43,23 +56,22 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: (id: string) => 
   }, [toast.id, toast.duration, onClose])
 
   return (
-    <div
-      className={cn(
-        'flex items-center gap-3 rounded-2xl border border-black/[0.06] bg-white/90 px-4 py-3 text-[#1d1d1f] shadow-card backdrop-blur-md dark:border-white/10 dark:bg-[#1c1c1e]/90 dark:text-white',
-        'animate-in fade-in duration-300',
-        config.className,
-      )}
-    >
-      <Icon className="h-4 w-4 shrink-0" />
-      <p className="flex-1 text-sm">{toast.message}</p>
-      <button
-        onClick={() => onClose(toast.id)}
-        className="shrink-0 rounded-xl p-0.5 hover:bg-black/10"
-        aria-label="关闭通知"
-      >
-        <X className="h-3.5 w-3.5" />
-      </button>
-    </div>
+    <SwipeToast
+      inline
+      fuse="none"
+      duration={0}
+      closeButton
+      dismissible
+      open
+      width={320}
+      radius={16}
+      background={light ? '#ffffff' : '#1c1c1e'}
+      color={light ? '#1d1d1f' : '#f5f5f7'}
+      title={toast.message}
+      icon={<Icon className={`h-4 w-4 ${config.className}`} />}
+      className="app-swipe-toast"
+      onClose={() => onClose(toast.id)}
+    />
   )
 }
 
@@ -68,7 +80,7 @@ export const ToastContainer = memo(function ToastContainer({ toasts, onClose }: 
   if (toasts.length === 0) return null
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2" role="status" aria-live="polite" aria-label="通知">
+    <div className="fixed bottom-4 right-4 z-[90] flex w-80 flex-col gap-2" role="status" aria-live="polite" aria-label="通知">
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} onClose={onClose} />
       ))}

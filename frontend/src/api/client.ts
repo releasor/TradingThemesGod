@@ -45,6 +45,15 @@ export function onApiError(listener: (event: ApiErrorEvent) => void): () => void
 }
 
 /** 通知所有错误监听器 */
+function gatewayMessage(): string {
+  const { hostname, port } = window.location
+  const isLocalDev = hostname === 'localhost' || hostname === '127.0.0.1' || port === '5173'
+  if (isLocalDev) {
+    return '网关错误：前端代理连不上后端，请确认 API 已在 127.0.0.1:8000 运行'
+  }
+  return '服务暂时不可用，请稍后重试'
+}
+
 function notifyError(event: ApiErrorEvent): void {
   if (event.status === 0) {
     const now = Date.now()
@@ -78,7 +87,6 @@ const STATUS_MESSAGES: Record<number, string> = {
   422: '请求参数错误',
   429: '请求过于频繁，请稍后重试',
   500: '服务器内部错误',
-  502: '网关错误：前端代理连不上后端，请确认 API 已在 127.0.0.1:8000 运行',
   503: '服务不可用',
   504: '网关超时',
 }
@@ -124,9 +132,13 @@ apiClient.interceptors.response.use(
         }
       }
 
+      const detail = message && message !== '请求失败' ? String(message) : ''
       notifyError({
         status,
-        message: STATUS_MESSAGES[status] || `请求失败 (${status}): ${message}`,
+        message:
+          status === 502
+            ? detail || gatewayMessage()
+            : STATUS_MESSAGES[status] || `请求失败 (${status}): ${message}`,
         url,
       })
     } else if (error.request) {

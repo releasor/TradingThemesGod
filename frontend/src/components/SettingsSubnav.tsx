@@ -2,22 +2,24 @@ import { useEffect } from 'react'
 import { Link, NavLink, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { ThemeToggle } from '@/components/ThemeToggle'
+import { useT } from '@/i18n/locale'
 import { useAuthStore } from '@/stores/auth'
 import { cn } from '@/lib/utils'
 import { withViewTransition } from '@/lib/viewTransition'
 
 const WORKSPACE_SETTINGS_LINKS = [
-  { to: '/settings/models', label: '模型设置' },
-  { to: '/settings/shortcuts', label: '快捷键' },
-  { to: '/settings/account', label: '账号设置' },
+  { to: '/settings/models', label: 'nav.modelSettings' },
+  { to: '/settings/shortcuts', label: 'settings.shortcuts' },
+  { to: '/settings/account', label: 'account.title' },
 ] as const
 
 const PROMPT_SETTINGS_LINKS = [
-  { to: '/settings/models?from=prompt', label: '模型设置' },
-  { to: '/settings/account?from=prompt', label: '账号设置' },
+  { to: '/settings/models?from=prompt', label: 'nav.modelSettings' },
+  { to: '/settings/account?from=prompt', label: 'account.title' },
 ] as const
 
 export function SettingsSubnav({ className = '' }: { className?: string }) {
+  const t = useT()
   const [searchParams] = useSearchParams()
   const { pathname } = useLocation()
   const navigate = useNavigate()
@@ -32,11 +34,11 @@ export function SettingsSubnav({ className = '' }: { className?: string }) {
   useEffect(() => {
     if (!fromPrompt) return
     const previous = document.title
-    document.title = 'Prompt 工作台'
+    document.title = t('shell.title')
     return () => {
       document.title = previous
     }
-  }, [fromPrompt])
+  }, [fromPrompt, t])
 
   return (
     <div
@@ -46,7 +48,7 @@ export function SettingsSubnav({ className = '' }: { className?: string }) {
       )}
     >
       <nav
-        aria-label="设置分区"
+        aria-label={t('settings.sections')}
         className="grid h-9 w-fit max-w-full grid-flow-col auto-cols-fr items-stretch gap-0.5 rounded-full bg-black/[0.06] p-0.5 dark:bg-white/10"
         data-testid="settings-subnav"
       >
@@ -76,7 +78,7 @@ export function SettingsSubnav({ className = '' }: { className?: string }) {
                     style={{ viewTransitionName: 'settings-tab' }}
                   />
                 ) : null}
-                <span className="relative z-10">{link.label}</span>
+                <span className="relative z-10">{t(link.label)}</span>
               </>
             )}
           </NavLink>
@@ -102,10 +104,10 @@ export function SettingsSubnav({ className = '' }: { className?: string }) {
                 navigate('/login')
               }}
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              aria-label="退出登录"
+              aria-label={t('auth.logoutLabel')}
             >
               <LogOut className="h-3.5 w-3.5" />
-              退出
+              {t('auth.logout')}
             </button>
           </>
         ) : null}
@@ -118,7 +120,7 @@ export function SettingsSubnav({ className = '' }: { className?: string }) {
             withViewTransition(() => navigate(backTo), 'back')
           }}
         >
-          返回
+          {t('settings.back')}
         </Link>
       </div>
     </div>

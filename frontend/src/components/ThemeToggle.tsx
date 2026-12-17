@@ -5,6 +5,7 @@
 
 import { useState, useEffect, useCallback, memo } from 'react'
 import { Moon, Sun, Monitor } from 'lucide-react'
+import { useT } from '@/i18n/locale'
 import { cn } from '@/lib/utils'
 
 /** 主题类型 */
@@ -69,20 +70,20 @@ interface ThemeToggleProps {
   className?: string
 }
 
-/** 主题选项列表（模块级常量，避免每次渲染重建） */
-const THEMES: { value: Theme; icon: typeof Sun; label: string }[] = [
-  { value: 'light', icon: Sun, label: '亮色' },
-  { value: 'dark', icon: Moon, label: '暗色' },
-  { value: 'system', icon: Monitor, label: '系统' },
+const THEME_OPTIONS: { value: Theme; icon: typeof Sun; label: 'account.light' | 'account.dark' | 'theme.system' }[] = [
+  { value: 'light', icon: Sun, label: 'account.light' },
+  { value: 'dark', icon: Moon, label: 'account.dark' },
+  { value: 'system', icon: Monitor, label: 'theme.system' },
 ]
 
 /** 主题切换按钮 */
 export const ThemeToggle = memo(function ThemeToggle({ className }: ThemeToggleProps) {
   const { theme, setTheme } = useTheme()
+  const t = useT()
 
   return (
-    <div className={cn('flex items-center rounded-full bg-black/[0.06] p-0.5 dark:bg-white/10', className)}>
-      {THEMES.map(({ value, icon: Icon, label }) => (
+    <div className={cn('flex w-fit items-center rounded-full bg-black/[0.06] p-0.5 dark:bg-white/10', className)}>
+      {THEME_OPTIONS.map(({ value, icon: Icon, label }) => (
         <button
           key={value}
           onClick={() => setTheme(value)}
@@ -92,7 +93,7 @@ export const ThemeToggle = memo(function ThemeToggle({ className }: ThemeToggleP
               ? 'bg-white text-black shadow-sm dark:bg-[#636366] dark:text-white'
               : 'text-[#6e6e73] hover:text-foreground'
           )}
-          title={label}
+          title={t(label)}
         >
           <Icon className="h-4 w-4" />
         </button>

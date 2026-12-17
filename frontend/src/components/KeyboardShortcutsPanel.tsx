@@ -7,6 +7,12 @@ import { useState, useEffect, memo } from 'react'
 import { X, Keyboard } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { KEYBOARD_SHORTCUTS } from '@/components/keyboardShortcuts'
+import { useT, type MessageKey } from '@/i18n/locale'
+
+const SHORTCUT_LABEL: Record<string, MessageKey> = {
+  '?': 'settings.shortcutHelp',
+  Esc: 'settings.shortcutClose',
+}
 
 /** 快捷键提示面板属性 */
 interface KeyboardShortcutsPanelProps {
@@ -25,6 +31,7 @@ interface KeyboardShortcutsPanelProps {
  * ```
  */
 export const KeyboardShortcutsPanel = memo(function KeyboardShortcutsPanel({ isOpen, onClose }: KeyboardShortcutsPanelProps) {
+  const t = useT()
   // ESC 关闭
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -54,13 +61,13 @@ export const KeyboardShortcutsPanel = memo(function KeyboardShortcutsPanel({ isO
           <div className="flex items-center gap-2">
             <Keyboard className="h-5 w-5 text-muted-foreground" />
             <h2 id="shortcuts-title" className="text-lg font-semibold text-foreground">
-              键盘快捷键
+              {t('settings.shortcutPanel')}
             </h2>
           </div>
           <button
             onClick={onClose}
             className="rounded-xl p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-            aria-label="关闭快捷键面板"
+            aria-label={t('settings.shortcutPanelClose')}
           >
             <X className="h-5 w-5" />
           </button>
@@ -74,7 +81,7 @@ export const KeyboardShortcutsPanel = memo(function KeyboardShortcutsPanel({ isO
               className="flex items-center justify-between"
             >
               <span className="text-sm text-muted-foreground">
-                {shortcut.description}
+                {SHORTCUT_LABEL[shortcut.key] ? t(SHORTCUT_LABEL[shortcut.key]) : shortcut.description}
               </span>
               <div className="flex items-center gap-1">
                 {shortcut.modifiers?.map((mod) => (
