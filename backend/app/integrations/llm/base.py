@@ -72,6 +72,7 @@ class BaseLLMAdapter:
         *,
         json_mode: bool = True,
         reasoning: bool = True,
+        images: list[str] | None = None,
     ) -> LLMRequest:
         raise NotImplementedError
 
@@ -96,6 +97,7 @@ class BaseLLMAdapter:
         json_mode: bool = True,
         reasoning: bool = True,
         timeout_seconds: int | None = None,
+        images: list[str] | None = None,
     ) -> str:
         result = await self.complete_detailed(
             system,
@@ -103,6 +105,7 @@ class BaseLLMAdapter:
             json_mode=json_mode,
             reasoning=reasoning,
             timeout_seconds=timeout_seconds,
+            images=images,
         )
         return result.content
 
@@ -114,6 +117,7 @@ class BaseLLMAdapter:
         json_mode: bool = True,
         reasoning: bool = True,
         timeout_seconds: int | None = None,
+        images: list[str] | None = None,
     ):
         """Yield stream chunks. Default: one-shot complete as a single content chunk."""
         text = await self.complete(
@@ -122,6 +126,7 @@ class BaseLLMAdapter:
             json_mode=json_mode,
             reasoning=reasoning,
             timeout_seconds=timeout_seconds,
+            images=images,
         )
         if text:
             yield StreamChunk("content", text)
@@ -134,9 +139,10 @@ class BaseLLMAdapter:
         json_mode: bool = True,
         reasoning: bool = True,
         timeout_seconds: int | None = None,
+        images: list[str] | None = None,
     ) -> LLMCompletionResult:
         request = self.completion_request(
-            system, user, json_mode=json_mode, reasoning=reasoning
+            system, user, json_mode=json_mode, reasoning=reasoning, images=images
         )
         async with httpx.AsyncClient(
             timeout=timeout_seconds or self.timeout_seconds

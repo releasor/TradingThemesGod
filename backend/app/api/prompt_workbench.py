@@ -20,6 +20,7 @@ from app.schemas.prompt_workbench import (
     ChatSessionResponse,
     ChatSessionUpdate,
     DesignRequest,
+    VideoRequest,
     DualTestRequest,
     DualTestResult,
     IterateRequest,
@@ -29,10 +30,11 @@ from app.schemas.prompt_workbench import (
     PromptItemCreate,
     PromptItemResponse,
     PromptItemUpdate,
+    SharedPromptResponse,
     TextResult,
 )
 from app.services.prompt_chat import PromptChatService
-from app.services.prompt_library import PromptLibraryService
+from app.services.prompt_library import PromptLibraryService, get_shared_prompt
 from app.services.prompt_optimize import PromptOptimizeService
 
 router = APIRouter(prefix="/prompt", tags=["prompt"])
@@ -101,6 +103,29 @@ async def delete_item(
     await _library(db, current_user).delete(item_id)
 
 
+@router.post("/items/{item_id}/share", response_model=PromptItemResponse)
+async def share_item(
+    item_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return await _library(db, current_user).share(item_id)
+
+
+@router.delete("/items/{item_id}/share", response_model=PromptItemResponse)
+async def unshare_item(
+    item_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return await _library(db, current_user).unshare(item_id)
+
+
+@router.get("/shared/{token}", response_model=SharedPromptResponse)
+async def read_shared_item(token: str, db: AsyncSession = Depends(get_db)):
+    return await get_shared_prompt(db, token)
+
+
 @router.post("/design", response_model=TextResult)
 async def design_prompt(
     payload: DesignRequest,
@@ -119,6 +144,29 @@ async def design_prompt_stream(
     service = _optimize(db, current_user)
     return StreamingResponse(
         _sse_event_gen(service.design_stream(payload)),
+        media_type="text/event-stream",
+        headers=_sse_headers(),
+    )
+
+
+@router.post("/video", response_model=TextResult)
+async def video_prompt(
+    payload: VideoRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return await _optimize(db, current_user).video(payload)
+
+
+@router.post("/video/stream")
+async def video_prompt_stream(
+    payload: VideoRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = _optimize(db, current_user)
+    return StreamingResponse(
+        _sse_event_gen(service.video_stream(payload)),
         media_type="text/event-stream",
         headers=_sse_headers(),
     )

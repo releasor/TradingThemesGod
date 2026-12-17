@@ -25,6 +25,26 @@ def test_openai_compatible_builds_expected_request():
     assert request.json["response_format"] == {"type": "json_object"}
 
 
+def test_openai_compatible_attaches_reference_images():
+    adapter = build_llm_adapter(
+        protocol="openai_compatible",
+        base_url="http://localhost:15721/v1",
+        api_key="secret",
+        model="gpt-test",
+        custom_headers={},
+        timeout_seconds=30,
+    )
+    image = (
+        "data:image/png;base64,"
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+    )
+    request = adapter.completion_request("system", "看这张图", json_mode=False, images=[image])
+    content = request.json["messages"][1]["content"]
+    assert content[0]["text"] == "看这张图"
+    assert content[1]["type"] == "image_url"
+    assert content[1]["image_url"]["url"] == image
+
+
 def test_openai_compatible_can_build_plain_text_request_for_connection_test():
     adapter = build_llm_adapter(
         protocol="openai_compatible",

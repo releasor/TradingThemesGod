@@ -108,7 +108,10 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
         *,
         json_mode: bool = True,
         reasoning: bool = True,
+        images: list[str] | None = None,
     ) -> LLMRequest:
+        from app.integrations.llm.images import openai_user_content
+
         max_tokens = int(self.max_tokens or 0)
         if _needs_gateway_padding(self.base_url):
             system, user = _pad_messages_for_gateway(system, user)
@@ -119,7 +122,7 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
             "model": self.model,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": user},
+                {"role": "user", "content": openai_user_content(user, images or [])},
             ],
             "temperature": self._effective_temperature(),
             "max_tokens": max_tokens,
@@ -185,6 +188,7 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
         json_mode: bool = True,
         reasoning: bool = True,
         timeout_seconds: int | None = None,
+        images: list[str] | None = None,
     ):
         try:
             return await super().complete_detailed(
@@ -193,6 +197,7 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
                 json_mode=json_mode,
                 reasoning=reasoning,
                 timeout_seconds=timeout_seconds,
+                images=images,
             )
         except ValueError as exc:
             if not self._is_fixed_temperature_error(str(exc)):
@@ -208,6 +213,7 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
                     json_mode=json_mode,
                     reasoning=reasoning,
                     timeout_seconds=timeout_seconds,
+                    images=images,
                 )
             finally:
                 self.temperature = original
@@ -220,6 +226,7 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
         json_mode: bool = True,
         reasoning: bool = True,
         timeout_seconds: int | None = None,
+        images: list[str] | None = None,
     ):
         """Stream status, thinking, and content separately."""
         import json
@@ -228,7 +235,7 @@ class OpenAICompatibleAdapter(BaseLLMAdapter):
         reasoning_hinted = False
         content_seen = False
         request = self.completion_request(
-            system, user, json_mode=json_mode, reasoning=reasoning
+            system, user, json_mode=json_mode, reasoning=reasoning, images=images
         )
         payload = {**request.json, "stream": True}
         timeout = timeout_seconds or self.timeout_seconds

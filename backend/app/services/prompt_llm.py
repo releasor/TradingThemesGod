@@ -62,6 +62,7 @@ class PromptLLMService:
         user: str,
         *,
         provider_id: int | None = None,
+        images: list[str] | None = None,
     ) -> str:
         adapter = await self.resolve_adapter(provider_id)
         try:
@@ -70,6 +71,7 @@ class PromptLLMService:
                 user,
                 json_mode=False,
                 reasoning=False,
+                images=images,
             )
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(502, f"模型调用失败：{_llm_call_error_message(exc)}") from exc
@@ -80,6 +82,7 @@ class PromptLLMService:
         user: str,
         *,
         provider_id: int | None = None,
+        images: list[str] | None = None,
     ):
         adapter = await self.resolve_adapter(provider_id)
         try:
@@ -88,6 +91,7 @@ class PromptLLMService:
                 user,
                 json_mode=False,
                 reasoning=False,
+                images=images,
             ):
                 yield delta
         except HTTPException:

@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.prompt_workbench import PromptOptimizeRun
 from app.schemas.prompt_workbench import (
     DesignRequest,
+    VideoRequest,
     DualTestRequest,
     DualTestResult,
     IterateRequest,
@@ -30,6 +31,8 @@ from app.services.prompt_templates import (
     build_iterate_user,
     build_optimize_system,
     build_optimize_user,
+    build_video_system,
+    build_video_user,
 )
 
 
@@ -136,6 +139,16 @@ class PromptOptimizeService:
         self.user_id = user_id
         self.llm = PromptLLMService(session, user_id)
 
+    async def _user_with_flow(self, user: str, flow_id: int | None, use_flow_context: bool) -> str:
+        if not flow_id or not use_flow_context:
+            return user
+        from app.services.prompt_projects import PromptProjectService
+
+        extra = await PromptProjectService(self.session, self.user_id).context_text(flow_id)
+        if not extra.strip():
+            return user
+        return user + "\n\n当前流程按节点从开始到结束排列。请对齐用途，不要照抄：\n" + extra
+
     async def _forward_model_stream(
         self,
         stream: AsyncIterator[Any],
@@ -181,20 +194,29 @@ class PromptOptimizeService:
         return None
 
     def _normalize_framework(self, payload: OptimizeRequest) -> str | None:
-        framework = payload.framework
-        if payload.mode == "framework":
-            if not framework or framework.upper() not in FRAMEWORKS:
-                raise HTTPException(
-                    400,
-                    f"不支持的框架，可选：{', '.join(FRAMEWORKS)}",
-                )
-            return framework.upper()
-        return None
+        if payload.mode != "framework":
+            return None
+        raw = payload.framework or ""
+        keys: list[str] = []
+        for part in raw.split(","):
+            key = part.strip().upper()
+            if key and key not in keys:
+                keys.append(key)
+        if not keys or any(key not in FRAMEWORKS for key in keys):
+            raise HTTPException(
+                400,
+                f"不支持的框架，可选：{', '.join(FRAMEWORKS)}",
+            )
+        return ",".join(keys)
 
     async def design(self, payload: DesignRequest) -> TextResult:
         result = await self.llm.run_completion(
             build_design_system(),
-            build_design_user(payload.goal, payload.notes),
+            await self._user_with_flow(
+                build_design_user(payload.goal, payload.notes),
+                payload.flow_id,
+                payload.use_flow_context,
+            ),
             provider_id=payload.provider_id,
         )
         return TextResult(result=result.strip(), run_id=None)
@@ -207,8 +229,56 @@ class PromptOptimizeService:
         async for event in self._forward_model_stream(
             self.llm.stream_completion(
                 build_design_system(),
-                build_design_user(payload.goal, payload.notes),
+                await self._user_with_flow(
+                    build_design_user(payload.goal, payload.notes),
+                    payload.flow_id,
+                    payload.use_flow_context,
+                ),
                 provider_id=payload.provider_id,
+            ),
+            parts,
+        ):
+            yield event
+        result = _require_stream_result("".join(parts))
+        yield {"type": "done", "result": result, "run_id": None}
+
+    def _video_user(self, payload: VideoRequest) -> str:
+        return build_video_user(
+            payload.source,
+            model=payload.model,
+            aspect=payload.aspect,
+            resolution=payload.resolution,
+            duration_seconds=payload.duration_seconds,
+            notes=payload.notes,
+            image_count=len(payload.images),
+        )
+
+    async def video(self, payload: VideoRequest) -> TextResult:
+        result = await self.llm.run_completion(
+            build_video_system(),
+            await self._user_with_flow(
+                self._video_user(payload),
+                payload.flow_id,
+                payload.use_flow_context,
+            ),
+            provider_id=payload.provider_id,
+            images=payload.images or None,
+        )
+        return TextResult(result=result.strip(), run_id=None)
+
+    async def video_stream(self, payload: VideoRequest) -> AsyncIterator[dict[str, Any]]:
+        yield {"type": "start"}
+        parts: list[str] = []
+        async for event in self._forward_model_stream(
+            self.llm.stream_completion(
+                build_video_system(),
+                await self._user_with_flow(
+                    self._video_user(payload),
+                    payload.flow_id,
+                    payload.use_flow_context,
+                ),
+                provider_id=payload.provider_id,
+                images=payload.images or None,
             ),
             parts,
         ):
@@ -224,7 +294,11 @@ class PromptOptimizeService:
                 framework=framework,
                 extra_goal=payload.extra_goal,
             ),
-            build_optimize_user(payload.source),
+            await self._user_with_flow(
+                build_optimize_user(payload.source),
+                payload.flow_id,
+                payload.use_flow_context,
+            ),
             provider_id=payload.provider_id,
         )
         result = result.strip()
@@ -245,7 +319,11 @@ class PromptOptimizeService:
                     framework=framework,
                     extra_goal=payload.extra_goal,
                 ),
+                await self._user_with_flow(
                 build_optimize_user(payload.source),
+                payload.flow_id,
+                payload.use_flow_context,
+            ),
                 provider_id=payload.provider_id,
             ),
             parts,

@@ -24,14 +24,19 @@ class AnthropicAdapter(BaseLLMAdapter):
         *,
         json_mode: bool = True,
         reasoning: bool = True,
+        images: list[str] | None = None,
     ) -> LLMRequest:
+        from app.integrations.llm.images import anthropic_user_content
+
         return LLMRequest(
             url=f"{self.base_url}/messages",
             headers=self._headers(),
             json={
                 "model": self.model,
                 "system": system,
-                "messages": [{"role": "user", "content": user}],
+                "messages": [
+                    {"role": "user", "content": anthropic_user_content(user, images or [])}
+                ],
                 "temperature": self.temperature,
                 "max_tokens": self.max_tokens,
             },
@@ -54,10 +59,11 @@ class AnthropicAdapter(BaseLLMAdapter):
         json_mode: bool = True,
         reasoning: bool = True,
         timeout_seconds: int | None = None,
+        images: list[str] | None = None,
     ):
         """按 Messages SSE 逐段交出正文，不等整段生成结束。"""
         request = self.completion_request(
-            system, user, json_mode=json_mode, reasoning=reasoning
+            system, user, json_mode=json_mode, reasoning=reasoning, images=images
         )
         payload = {**request.json, "stream": True}
         timeout = timeout_seconds or self.timeout_seconds

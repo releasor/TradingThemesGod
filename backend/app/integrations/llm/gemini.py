@@ -16,7 +16,10 @@ class GeminiAdapter(BaseLLMAdapter):
         *,
         json_mode: bool = True,
         reasoning: bool = True,
+        images: list[str] | None = None,
     ) -> LLMRequest:
+        from app.integrations.llm.images import gemini_user_parts
+
         generation_config = {
             "temperature": self.temperature,
             "maxOutputTokens": self.max_tokens,
@@ -31,7 +34,9 @@ class GeminiAdapter(BaseLLMAdapter):
             headers={"Content-Type": "application/json", **self.custom_headers},
             json={
                 "system_instruction": {"parts": [{"text": system}]},
-                "contents": [{"role": "user", "parts": [{"text": user}]}],
+                "contents": [
+                    {"role": "user", "parts": gemini_user_parts(user, images or [])}
+                ],
                 "generationConfig": generation_config,
             },
         )
@@ -57,10 +62,11 @@ class GeminiAdapter(BaseLLMAdapter):
         json_mode: bool = True,
         reasoning: bool = True,
         timeout_seconds: int | None = None,
+        images: list[str] | None = None,
     ):
         """按 streamGenerateContent 的 SSE 逐段交出正文。"""
         request = self.completion_request(
-            system, user, json_mode=json_mode, reasoning=reasoning
+            system, user, json_mode=json_mode, reasoning=reasoning, images=images
         )
         url = request.url.replace(":generateContent", ":streamGenerateContent")
         url += "&alt=sse" if "?" in url else "?alt=sse"

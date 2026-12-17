@@ -16,12 +16,18 @@ class OllamaAdapter(BaseLLMAdapter):
         *,
         json_mode: bool = True,
         reasoning: bool = True,
+        images: list[str] | None = None,
     ) -> LLMRequest:
+        from app.integrations.llm.images import ollama_images
+
+        user_message: dict[str, object] = {"role": "user", "content": user}
+        if images:
+            user_message["images"] = ollama_images(images)
         payload = {
             "model": self.model,
             "messages": [
                 {"role": "system", "content": system},
-                {"role": "user", "content": user},
+                user_message,
             ],
             "stream": False,
             "options": {"temperature": self.temperature},
@@ -51,9 +57,10 @@ class OllamaAdapter(BaseLLMAdapter):
         json_mode: bool = True,
         reasoning: bool = True,
         timeout_seconds: int | None = None,
+        images: list[str] | None = None,
     ):
         request = self.completion_request(
-            system, user, json_mode=json_mode, reasoning=reasoning
+            system, user, json_mode=json_mode, reasoning=reasoning, images=images
         )
         payload = {**request.json, "stream": True}
         timeout = timeout_seconds or self.timeout_seconds
