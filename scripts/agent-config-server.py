@@ -1,21 +1,39 @@
-"""Serve this machine's agent model configs to the local browser. Binds to loopback only."""
+"""Serve this machine's default agent model configs to the local browser. Binds to loopback only."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 from pathlib import Path
 
 HOST = "127.0.0.1"
 PORT = 17321
 HOME = Path.home()
 ORIGINS = {"https://abillion.top", "http://127.0.0.1:5173", "http://localhost:5173"}
-FILES = [
-    (HOME / ".claude" / "settings.json", "settings.json"),
-    (HOME / ".codex" / "config.toml", "config.toml"),
-    (HOME / ".gemini" / ".env", "gemini.env"),
-    (HOME / ".pi" / "agent" / "settings.json", "pi-settings.json"),
-    (HOME / ".pi" / "agent" / "models.json", "pi-models.json"),
-    (HOME / ".cline" / "data" / "settings" / "providers.json", "cline-providers.json"),
+# Default locations used by Claude Code, Codex, Gemini CLI, Pi, and Cline. Anything else is a miss.
+PATHS = [
+    (re.compile(r"(?i)^\.claude/settings\.json$"), ".claude/settings.json", "settings.json"),
+    (re.compile(r"(?i)^\.codex/config\.toml$"), ".codex/config.toml", "config.toml"),
+    (re.compile(r"(?i)^\.gemini/\.env$"), ".gemini/.env", "gemini.env"),
+    (re.compile(r"(?i)^\.pi/agent/settings\.json$"), ".pi/agent/settings.json", "pi-settings.json"),
+    (re.compile(r"(?i)^\.pi/agent/models\.json$"), ".pi/agent/models.json", "pi-models.json"),
+    (
+        re.compile(r"(?i)^\.cline/data/settings/providers\.json$"),
+        ".cline/data/settings/providers.json",
+        "cline-providers.json",
+    ),
 ]
+
+
+def discover(home: Path) -> list[tuple[Path, str]]:
+    """Accept a file only when its path matches a default agent config pattern."""
+    found: list[tuple[Path, str]] = []
+    if not home.is_dir():
+        return found
+    for pattern, relative, name in PATHS:
+        candidate = home.joinpath(*relative.split("/"))
+        if candidate.is_file() and pattern.fullmatch(candidate.relative_to(home).as_posix()):
+            found.append((candidate, name))
+    return found
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -27,7 +45,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"")
             return
         files = []
-        for path, name in FILES:
+        for path, name in discover(HOME):
             try:
                 files.append({"name": name, "text": path.read_text(encoding="utf-8")})
             except OSError:
